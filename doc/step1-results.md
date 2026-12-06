@@ -9,7 +9,7 @@ following [steam-deck-setup.md](steam-deck-setup.md). No code changes were neede
 ## Data
 
 - Exchange: Binance (public data, no API key). Trading will use Kraken; Binance is only the source of long history (see steam-deck-setup.md, step 4).
-- 8 pairs: BTC, ETH, SOL, BNB, XRP, ADA, AVAX, LINK, all `/USDT`, 1-hour candles. (HBAR was added to the coin list after this run.)
+- 8 pairs: BTC, ETH, SOL, BNB, XRP, ADA, AVAX, LINK, all `/USDT`, 1-hour candles. HBAR/USDT was added afterwards, same range and candle count.
 - 2022-12-01 00:00 → 2026-12-06 22:00 UTC, 35,206 candles per pair.
 
 ## Evolution (BTC only, 80 generations, 44 s)
@@ -79,6 +79,9 @@ Entry times matched 31 of 31. Freqtrade starts at 2022-12-11 because it skips it
 | BTC | 5 | -5.68 | -33.19 | -3.32 | 0 / 5 |
 | ADA | 5 | -6.66 | -40.21 | -4.02 | 0 / 5 |
 | **Total** | **34** | **-2.05** | **-84.17** | **-8.42** | **11 / 23** |
+
+HBAR, run on its own afterwards on the same period: 5 trades, -1.21% of the wallet (2 wins / 3 losses, 1 stoploss),
+while HBAR itself fell 51%.
 
 1000 → 915.83 USDT (-8.4%) while the market fell 34.3%. Max drawdown 13.1% (wallet).
 Profit factor 0.45 (gains ÷ losses). Exits: 21 SELL signal, 11 stoploss (-107.6 USDT), 2 still open at the end.
