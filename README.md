@@ -22,7 +22,7 @@ candles ──► features.py (9 inputs, scaled to -1..1)
 |---|---|
 | `user_data/strategies/` | Freqtrade strategy (`NeuroEvoStrategy.py`) plus the files it needs at trading time: `features.py`, `neuro_engine.py`, and the evolved `trader_weights.json` / `.h` |
 | `neuroevo/` | Offline tools: `evolve.py` (the GA), `fitness.py` (fast backtest used as the score), `compare_with_freqtrade.py` |
-| `config/` | Freqtrade settings. `config.example.json` is the Kraken dry-run setup for 8 coins in USD; `history-binance.json` switches downloads and backtests to Binance's longer history; the other two are overlays for the comparison run |
+| `config/` | Freqtrade settings. `config.example.json` is the Kraken dry-run setup for 9 coins in USD; `history-binance.json` switches downloads and backtests to Binance's longer history; the other two are overlays for the comparison run |
 | `doc/` | Setup guide, glossary, results, and the original hand-down notes |
 
 ## Steps

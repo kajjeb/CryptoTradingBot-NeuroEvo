@@ -24,6 +24,7 @@ Each code file also explains its own abbreviations at the top.
 | **Freqtrade (FT)** | Free, open-source Python trading bot. Gives us backtesting, dry-run and live trading. |
 | **GA** | Genetic Algorithm: keep the best, breed (crossover), mutate, repeat. |
 | **genome** | The flat list of all 81 weights and biases of one network. Same layout as the ESP32 C++ library. |
+| **HBAR** | The coin of the Hedera network. |
 | **IStrategy** | Freqtrade's base class for strategies ("I" = interface). |
 | **log return** | `log(price_now / price_before)`. Adds up nicely over time; ≈ percent change for small moves. |
 | **long / flat** | Long = holding the coin. Flat = holding cash. We never short (bet on price going down). |

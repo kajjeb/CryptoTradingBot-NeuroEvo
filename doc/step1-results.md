@@ -9,7 +9,7 @@ following [steam-deck-setup.md](steam-deck-setup.md). No code changes were neede
 ## Data
 
 - Exchange: Binance (public data, no API key). Trading will use Kraken; Binance is only the source of long history (see steam-deck-setup.md, step 4).
-- 8 pairs: BTC, ETH, SOL, BNB, XRP, ADA, AVAX, LINK, all `/USDT`, 1-hour candles.
+- 8 pairs: BTC, ETH, SOL, BNB, XRP, ADA, AVAX, LINK, all `/USDT`, 1-hour candles. (HBAR was added to the coin list after this run.)
 - 2022-12-01 00:00 → 2026-12-06 22:00 UTC, 35,206 candles per pair.
 
 ## Evolution (BTC only, 80 generations, 44 s)

@@ -2,7 +2,7 @@
     "_comment": "Freqtrade config for paper trading (dry-run) on Kraken, priced in US dollars. For downloading history and backtesting, ALSO load config/history-binance.json (see doc/steam-deck-setup.md). Copy to config/config.json for your own changes. NEVER put real exchange API keys in a file that goes to GitHub.",
     "dry_run": true,
     "dry_run_wallet": 1000,
-    "max_open_trades": 8,
+    "max_open_trades": 9,
     "stake_currency": "USD",
     "stake_amount": "unlimited",
     "tradable_balance_ratio": 0.99,
@@ -23,7 +23,8 @@
             "XRP/USD",
             "ADA/USD",
             "AVAX/USD",
-            "LINK/USD"
+            "LINK/USD",
+            "HBAR/USD"
         ],
         "pair_blacklist": []
     },

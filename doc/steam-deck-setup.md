@@ -44,7 +44,7 @@ Your prompt shows `(.venv)` while the environment is active. `deactivate` leaves
 
 ## 4. Download the historical candles
 
-About 4 years of 1-hour candles for 8 coins (BTC, ETH, SOL, BNB, XRP, ADA, AVAX, LINK):
+About 4 years of 1-hour candles for 9 coins (BTC, ETH, SOL, BNB, XRP, ADA, AVAX, LINK, HBAR):
 
 ```bash
 freqtrade download-data -c config/config.example.json -c config/history-binance.json -t 1h --timerange 20221201-
@@ -78,7 +78,7 @@ It prints the dates of the train / validate / test splits and writes
 
 ## 6. Check the result with Freqtrade's own backtester
 
-Normal run (all 8 coins, 8% stoploss active):
+Normal run (all 9 coins, 8% stoploss active):
 
 ```bash
 freqtrade backtesting -c config/config.example.json -c config/history-binance.json -s NeuroEvoStrategy --fee 0.001 \
