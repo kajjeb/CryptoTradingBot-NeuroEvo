@@ -1,0 +1,23 @@
+# Python byte-code caches
+__pycache__/
+*.pyc
+# Virtual environments (venv = "virtual environment", a private copy of Python + libraries)
+.venv/
+venv/
+
+# Freqtrade working files: downloaded candles, logs, results, local database.
+# Candles are big and anyone can re-download them (see doc/steam-deck-setup.md).
+user_data/data/
+user_data/logs/
+user_data/backtest_results/
+user_data/hyperopt_results/
+user_data/plot/
+user_data/notebooks/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Your personal Freqtrade config. It may hold exchange API keys: never commit it.
+config/config.json
+config/*.private.json
+.env
