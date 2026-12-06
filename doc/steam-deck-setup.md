@@ -22,6 +22,8 @@ cd ~/dev/"CryptoTradingBot NeuroEvo"
 git clone https://github.com/kajjeb/CryptoTradingBot-NeuroEvo.git .
 ```
 
+To try a branch that is not merged yet, add `-b <branch-name>` after `clone`.
+
 The `.` at the end clones into the current folder instead of making a sub-folder.
 (It only works while the folder is empty.)
 
