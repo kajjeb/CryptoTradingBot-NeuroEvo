@@ -1,0 +1,6 @@
+{
+    "_comment": "Overlay used ONLY to compare Freqtrade with fitness.py (see doc/step1-results.md). Load it AFTER config.example.json: one coin, one trade at a time, all the money in each trade - the same assumptions fitness.py makes.",
+    "max_open_trades": 1,
+    "stake_amount": "unlimited",
+    "tradable_balance_ratio": 1.0
+}

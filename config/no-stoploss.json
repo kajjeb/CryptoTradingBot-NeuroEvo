@@ -1,0 +1,4 @@
+{
+    "_comment": "Overlay for comparison runs only: pushes the 8% stoploss out to 99% so Freqtrade follows the same rules as fitness.py (which has no stoploss). Never use for trading.",
+    "stoploss": -0.99
+}
