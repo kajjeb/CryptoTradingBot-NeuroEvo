@@ -6,7 +6,7 @@ backtest. Freqtrade has its own, much more detailed backtest engine. If the two
 disagree a lot, the GA is optimising the wrong thing, so we check them side by side.
 
 Usage (from the repository root, after a Freqtrade backtest of ONE pair):
-    freqtrade backtesting -c config/config.example.json -c config/compare-single-pair.json \
+    freqtrade backtesting -c config/config.example.json -c config/history-binance.json -c config/compare-single-pair.json \
         -c config/no-stoploss.json -s NeuroEvoStrategy --fee 0.001 \
         -p BTC/USDT --timerange 20251016-
     python neuroevo/compare_with_freqtrade.py --pair BTC/USDT --timerange 20251016-

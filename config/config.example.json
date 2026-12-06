@@ -1,9 +1,9 @@
 {
-    "_comment": "Example Freqtrade config for paper trading (dry-run). Copy to config/config.json for your own changes. NEVER put real exchange API keys in a file that goes to GitHub.",
+    "_comment": "Freqtrade config for paper trading (dry-run) on Kraken, priced in US dollars. For downloading history and backtesting, ALSO load config/history-binance.json (see doc/steam-deck-setup.md). Copy to config/config.json for your own changes. NEVER put real exchange API keys in a file that goes to GitHub.",
     "dry_run": true,
     "dry_run_wallet": 1000,
     "max_open_trades": 8,
-    "stake_currency": "USDT",
+    "stake_currency": "USD",
     "stake_amount": "unlimited",
     "tradable_balance_ratio": 0.99,
     "fiat_display_currency": "CAD",
@@ -12,18 +12,18 @@
     "strategy": "NeuroEvoStrategy",
     "dataformat_ohlcv": "feather",
     "exchange": {
-        "name": "binance",
+        "name": "kraken",
         "key": "",
         "secret": "",
         "pair_whitelist": [
-            "BTC/USDT",
-            "ETH/USDT",
-            "SOL/USDT",
-            "BNB/USDT",
-            "XRP/USDT",
-            "ADA/USDT",
-            "AVAX/USDT",
-            "LINK/USDT"
+            "BTC/USD",
+            "ETH/USD",
+            "SOL/USD",
+            "BNB/USD",
+            "XRP/USD",
+            "ADA/USD",
+            "AVAX/USD",
+            "LINK/USD"
         ],
         "pair_blacklist": []
     },

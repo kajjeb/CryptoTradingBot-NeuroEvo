@@ -7,7 +7,7 @@ Usage (run from the repository root):
     python neuroevo/evolve.py --synthetic   # smoke test on random data
 
 Get real data with Freqtrade (see doc/steam-deck-setup.md):
-    freqtrade download-data -c config/config.example.json -t 1h --timerange 20221201-
+    freqtrade download-data -c config/config.example.json -c config/history-binance.json -t 1h --timerange 20221201-
 
 Abbreviations used below:
     GA       = Genetic Algorithm (the evolution loop in neuro_engine.py)

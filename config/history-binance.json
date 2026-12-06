@@ -1,0 +1,17 @@
+{
+    "_comment": "Overlay for downloading history and backtesting: Binance gives 4+ years of 1h candles in minutes, Kraken only gives the last 720 candles through its API. Prices of these big coins move together on all large exchanges, so Binance history is a good stand-in for training. Load it AFTER config.example.json. Public data only, no API key.",
+    "stake_currency": "USDT",
+    "exchange": {
+        "name": "binance",
+        "pair_whitelist": [
+            "BTC/USDT",
+            "ETH/USDT",
+            "SOL/USDT",
+            "BNB/USDT",
+            "XRP/USDT",
+            "ADA/USDT",
+            "AVAX/USDT",
+            "LINK/USDT"
+        ]
+    }
+}

@@ -22,15 +22,15 @@ candles ──► features.py (9 inputs, scaled to -1..1)
 |---|---|
 | `user_data/strategies/` | Freqtrade strategy (`NeuroEvoStrategy.py`) plus the files it needs at trading time: `features.py`, `neuro_engine.py`, and the evolved `trader_weights.json` / `.h` |
 | `neuroevo/` | Offline tools: `evolve.py` (the GA), `fitness.py` (fast backtest used as the score), `compare_with_freqtrade.py` |
-| `config/` | Freqtrade settings. `config.example.json` is the dry-run setup for 8 coins; the other two are small overlays for the comparison run |
+| `config/` | Freqtrade settings. `config.example.json` is the Kraken dry-run setup for 8 coins in USD; `history-binance.json` switches downloads and backtests to Binance's longer history; the other two are overlays for the comparison run |
 | `doc/` | Setup guide, glossary, results, and the original hand-down notes |
 
 ## Steps
 Full instructions for the Steam Deck are in [doc/steam-deck-setup.md](doc/steam-deck-setup.md). In short:
 1. `pip install freqtrade` in a venv
-2. `freqtrade download-data -c config/config.example.json -t 1h --timerange 20221201-`
+2. `freqtrade download-data -c config/config.example.json -c config/history-binance.json -t 1h --timerange 20221201-`
 3. `python neuroevo/evolve.py user_data/data/binance/BTC_USDT-1h.feather --generations 80`
-4. `freqtrade backtesting -c config/config.example.json -s NeuroEvoStrategy --fee 0.001 --timerange <test dates>`
+4. `freqtrade backtesting -c config/config.example.json -c config/history-binance.json -s NeuroEvoStrategy --fee 0.001 --timerange <test dates>`
 5. `freqtrade trade -c config/config.example.json --dry-run` and paper-trade for weeks before using real money
 
 Short names are explained in [doc/glossary.md](doc/glossary.md).

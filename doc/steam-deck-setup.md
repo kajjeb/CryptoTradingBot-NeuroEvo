@@ -44,20 +44,24 @@ Your prompt shows `(.venv)` while the environment is active. `deactivate` leaves
 
 ## 4. Download the historical candles
 
-About 4 years of 1-hour candles for the 8 coins listed in `config/config.example.json`
-(BTC, ETH, SOL, BNB, XRP, ADA, AVAX, LINK, all priced in USDT):
+About 4 years of 1-hour candles for 8 coins (BTC, ETH, SOL, BNB, XRP, ADA, AVAX, LINK):
 
 ```bash
-freqtrade download-data -c config/config.example.json -t 1h --timerange 20221201-
+freqtrade download-data -c config/config.example.json -c config/history-binance.json -t 1h --timerange 20221201-
 ```
+
+**Why two exchanges?** Paper trading (and later real trading) uses **Kraken**, priced in US
+dollars, because Kraken works in Quebec (`config/config.example.json`). But Kraken's API only
+returns the last 720 candles (30 days of 1h), so Freqtrade would have to rebuild 4 years from
+every single trade, which takes many hours. Binance serves 4+ years of candles in minutes and
+works for public price data, so the overlay `config/history-binance.json` switches downloads and
+backtests to Binance (priced in USDT). These big coins trade at almost the same price on every
+large exchange, so the history is a fair stand-in. Kraken also offers its own history as
+downloadable files, if we ever want to check the difference.
 
 The files land in `user_data/data/binance/` as `.feather` files (a few MB each).
 They are **not** stored in Git (see `.gitignore`): anyone can re-download them with
 the line above. Running the same line later only adds the new candles.
-
-If Binance refuses the connection from your location, use another exchange with long
-history, for example OKX: add `--exchange okx` to the command, and use
-`user_data/data/okx/...` in the paths below.
 
 No API key is needed for downloading or backtesting: prices are public.
 **Never put exchange API keys in a file that goes to GitHub.** Keep them in
@@ -77,14 +81,14 @@ It prints the dates of the train / validate / test splits and writes
 Normal run (all 8 coins, 8% stoploss active):
 
 ```bash
-freqtrade backtesting -c config/config.example.json -s NeuroEvoStrategy --fee 0.001 \
+freqtrade backtesting -c config/config.example.json -c config/history-binance.json -s NeuroEvoStrategy --fee 0.001 \
     --timerange <test dates printed by evolve.py>
 ```
 
 Comparison run (one coin, same rules as `fitness.py`, then the side-by-side table):
 
 ```bash
-freqtrade backtesting -c config/config.example.json -c config/compare-single-pair.json \
+freqtrade backtesting -c config/config.example.json -c config/history-binance.json -c config/compare-single-pair.json \
     -c config/no-stoploss.json -s NeuroEvoStrategy --fee 0.001 \
     -p BTC/USDT --timerange <test dates>
 python neuroevo/compare_with_freqtrade.py --pair BTC/USDT --timerange <test dates>
@@ -96,4 +100,6 @@ python neuroevo/compare_with_freqtrade.py --pair BTC/USDT --timerange <test date
 freqtrade trade -c config/config.example.json --dry-run
 ```
 
-Not yet: the scoring function gets reworked first (step 2).
+This one uses Kraken's live prices (no overlay). Not yet: the scoring function gets
+reworked first (step 2). Note that Kraken's fees for small accounts are higher than the
+0.1% per side we evolve with, so step 2 should use Kraken's real fee.
