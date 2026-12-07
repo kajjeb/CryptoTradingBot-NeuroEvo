@@ -63,7 +63,7 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Seventh bot `neuroevo-reentry` added (port 8097, same orders and fee as `neuroevo-slow`; Karl's go 2026-12-07)
 - [x] Start `neuroevo-reentry` on the Deck (started 2026-12-07)
 - [x] Random timing of the re-entry rule on unseen coins (`neuroevo/random_timing_new_data.py`): beats 53% and 79% of random timings, so the gain is mostly fewer trades, not proven timing
-- [x] Same-exposure check (trial 54): the plain vote at the re-entry rule's time in market does as well or better on 4 of 5 sets, so the rule is mostly a smaller stake
+- [x] Same-exposure check (trial 54): the plain vote at the re-entry rule's time in market has a smaller worst piece on all 5 sets and a higher return on 3, so the rule is mostly a smaller stake
 
 **Step 3: paper trade** (weeks, on the Deck), in progress: see [doc/step3-paper-trade.md](doc/step3-paper-trade.md)
 - [x] Five dry-run bots on Kraken prices, each with its own database and port: NeuroEvo (current weights), buy & hold (per coin + equal-weight basket), 50-day trend follower, breakout vote, Freqtrade's stock sample strategy (PR #3)
