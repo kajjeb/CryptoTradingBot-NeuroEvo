@@ -94,6 +94,10 @@ def main():
     ap.add_argument("data", nargs="+")
     ap.add_argument("--cache", required=True)
     ap.add_argument("--fee", type=float, default=KRAKEN_MAKER_FEE)
+    ap.add_argument("--variant", choices=["minhold", "vote", "reentry20"], default="minhold",
+                    help="which strategy to check: minhold (round 4), the plain vote, or the "
+                         "vote with re-entry only on a new 20-day high (trial 50); the last two "
+                         "use the full stake")
     args = ap.parse_args()
     paths = []
     for p in map(Path, args.data):
@@ -124,9 +128,18 @@ def main():
         for k, c in enumerate(coins):
             w = c.window(a, b)
             v = vol[c.name].reindex(w.date).to_numpy()
-            st = backtest(vote(net, champs, w.X), w.o, w.h, w.l, w.c, args.fee, STOPLOSS,
-                          w.hours, 24, MIN_HOLD_DAYS * 24)
-            stake = trade_stake(st, np.minimum(1.0, target / v))
+            acts = vote(net, champs, w.X)
+            if args.variant == "minhold":
+                st = backtest(acts, w.o, w.h, w.l, w.c, args.fee, STOPLOSS, w.hours, 24,
+                              MIN_HOLD_DAYS * 24)
+                stake = trade_stake(st, np.minimum(1.0, target / v))
+            else:
+                cl = closes[c.name]
+                ok = None
+                if args.variant == "reentry20":
+                    ok = (cl > cl.shift(1).rolling(20).max()).reindex(w.date).fillna(False).to_numpy(bool)
+                st = backtest(acts, w.o, w.h, w.l, w.c, args.fee, STOPLOSS, w.hours, 24, reentry_ok=ok)
+                stake = np.ones(len(w.c))
             tr = [t for t in trades(st["held"], stake) if t[0] >= 0]
             real.append(trade_value(w.c, tr, args.fee))
             sims[:, k] = [trade_value(w.c, random_trades(len(w.c), tr, rng), args.fee)

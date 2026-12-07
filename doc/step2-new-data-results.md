@@ -174,3 +174,20 @@ without touching the first entry or any exit. It costs some return in the strong
 five data sets. It is still one of 51 trials, so the paper trade has to confirm it:
 `NeuroEvoSlowReentryStrategy.py` implements it for Freqtrade (not checked on the Deck yet, not a
 paper bot).
+
+### Random-timing check of `reentry20` (report-only, our 9 coins 2024-26)
+
+`python neuroevo/skill_checks.py user_data/data/binance --cache wf.json --variant reentry20`
+(same trades on random dates, 1,000 per piece, daily-close pricing, full stake):
+
+| Strategy | Real (glued) | Median random | Real beats | Pieces where real beats >= 80% |
+|---|---|---|---|---|
+| plain vote | +35.4% | +19.7% | 74% | - |
+| minhold (round 4) | +52.0% | +29.9% | 84% | 2 of 8 |
+| **reentry20** | **+60.7%** | +17.3% | **97%** | 3 of 8 |
+
+The re-entry rule is the first variant whose timing beats 95% of the random versions over the
+whole record (round 4's bar), so its gain is timing, not just less time in the market. It
+still beats 80% of them in only 3 of the 8 pieces. By regime it cuts the sideways loss from
+-20% to -13% a year and the bear-day loss from -19% to -3%, with fewer entries (89 vs 163 in
+sideways days).
