@@ -86,3 +86,60 @@ Deflated Sharpe of the vote: **6%** chance its real Sharpe is above 0 once we al
   rebalances.
 - The rules use the same 8% stoploss and 24 h cooldown as the vote, so they are not exactly
   the textbook rules (the paper bot `trend50` has no cooldown).
+
+## Round 2: how much to stake (same nets, no new evolution)
+
+Three ways of sizing each trade, run on exactly the nets and signals above (the genomes are
+saved by `walk_forward.py --cache`, so nothing was re-evolved). Each one is a new trial in
+[trial-log.md](trial-log.md) (now 44 in total).
+
+- `fraction`: each of the 15 nets trades its own 1/15 of the coin's money, so the stake grows
+  with the number of nets that are in (research idea A1).
+- `voltarget`: the vote, but each trade's stake = min(1, target ÷ the coin's 30-day volatility
+  at entry) × the coin's money. Target = median 30-day volatility of all 9 coins over the data
+  known before the piece. Never more than the normal stake (research idea 17).
+- `volexit`: the vote, but forced to cash while the coin's 30-day volatility is above the 80th
+  percentile of its own past year (research idea A2; 80 chosen before testing).
+
+```
+python neuroevo/walk_forward.py user_data/data/binance --seeds 15 --seed 100 --cache wf.json
+python neuroevo/stake_variants.py user_data/data/binance --cache wf.json    # ~2 s
+```
+
+| Test piece | B&H | vote | fraction | voltarget | volexit |
+|---|---|---|---|---|---|
+| 2024-04-01 → 2024-08-01 | -20.4% | -14.7% | -16.9% | -12.5% | -14.3% |
+| 2024-08-01 → 2024-12-01 | +90.1% | +63.8% | +54.0% | +69.6% | +17.2% |
+| 2024-12-01 → 2025-04-01 | -31.2% | -16.5% | -17.8% | -11.0% | -9.0% |
+| 2025-04-01 → 2025-08-01 | +36.2% | +24.6% | +15.8% | +21.5% | +19.7% |
+| 2025-08-01 → 2025-12-01 | -22.6% | -4.0% | -5.3% | -3.7% | -4.6% |
+| 2025-12-01 → 2026-04-01 | -29.8% | -14.6% | -14.0% | -14.3% | -14.6% |
+| 2026-04-01 → 2026-08-01 | -16.6% | -3.9% | -5.2% | -3.8% | -3.9% |
+| 2026-08-01 → 2026-12-01 | -5.4% | +9.9% | +14.2% | +10.0% | +11.2% |
+
+| Variant | Return | Sharpe/yr | Max drawdown | Up-capture | Down-capture | Exposure | Deflated Sharpe (44 trials) |
+|---|---|---|---|---|---|---|---|
+| vote | +25.7% | 0.43 | 42.9% | 69% | 35% | 24% | 6% |
+| fraction | +7.4% | 0.23 | 36.7% | 57% | 38% | 28% | 3% |
+| **voltarget** | **+40.0%** | **0.60** | **37.4%** | **71%** | **29%** | 22% | 10% |
+| volexit | -4.9% | 0.04 | 39.0% | 29% | 28% | 20% | 2% |
+| buy & hold basket | -39.2% | 0.03 | 68.0% | 100% | 100% | 100% | - |
+
+Exposure = average stake × share of days in the coin.
+
+What it means:
+
+- **`voltarget` passes the research thread's bar** (better Sharpe, lower drawdown, return not
+  worse): +40.0% vs +25.7%, Sharpe 0.60 vs 0.43, and down-capture 29% now meets the ≤ 30% bar.
+  Why it works here: the vote's worst trades are the ones it opens right after a volatility
+  spike, which the 8% stop then closes at a loss. For example, XRP from December 2024 to
+  January 2025 had six stopped-out trades opened at stakes of 0.36 to 0.66. The average stake
+  stays high (0.83 to 1.00 per coin), so it barely changes the good trades.
+- **`fraction` fails.** Letting single nets trade on their own brings back the noise the vote
+  filters out (+7.4%).
+- **`volexit` fails.** Cash during high volatility also misses the rallies, which are volatile
+  too (up-capture 29%; +17% of the +90% late-2024 rally).
+- **Still not proof.** The deflated Sharpe rises only to 10%. The improvement comes from a
+  handful of trades, and the rule was tested on the same 2.7 years as everything else. It is a
+  candidate for the next Freqtrade strategy (custom stake per trade), not yet a change to the
+  running `neuroevo-slow` paper bot.

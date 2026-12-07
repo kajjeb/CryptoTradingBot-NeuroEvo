@@ -77,8 +77,9 @@ Each code file also explains its own abbreviations at the top.
 | **USDT** | Tether, a "stablecoin" meant to stay at 1 US dollar. Most exchange pairs are priced in it. |
 | **venv** | Python virtual environment: a private folder of Python libraries for one project. |
 | **volatility** | How much the price wobbles; here the standard deviation of hourly log returns over 24 hours. |
-| **volatility sizing** | Putting less money in a trade when the coin moves wildly, so every trade carries about the same risk. Not added yet. |
+| **volatility sizing (volatility-targeted stake)** | Putting less money in a trade when the coin moves wildly, so every trade carries about the same risk. Tested in `neuroevo/stake_variants.py` (`voltarget`); not in a Freqtrade strategy yet. |
 | **vote (ensemble)** | Several nets decide together: BUY or SELL only when more than half agree, otherwise HOLD (`neuro_engine.vote`). |
+| **trial (configuration tried)** | One variant whose results we looked at. Counted in doc/trial-log.md, because the more variants tried, the more likely one looks good by luck. |
 | **walk-forward** | Re-train regularly on the history known up to a date, then trade the next period; repeat, moving forward. `neuroevo/walk_forward.py` does this every 4 months from 2024-04. |
 | **weight perturbation** | Add small random noise to every weight and re-test. If the result collapses, the net was balanced on a knife edge (overfit). |
 | **z-score** | How many standard deviations a value is away from its recent average. |

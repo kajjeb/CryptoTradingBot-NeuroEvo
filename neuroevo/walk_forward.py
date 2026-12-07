@@ -35,7 +35,9 @@ Abbreviations used below:
     OOS      = out-of-sample: data the GA did not train on
 """
 import argparse
+import json
 import math
+from pathlib import Path
 from statistics import NormalDist
 
 import numpy as np
@@ -109,11 +111,12 @@ def main():
     ap.add_argument("--stoploss", type=float, default=STOPLOSS)
     ap.add_argument("--cooldown-hours", type=float, default=24)
     ap.add_argument("--generations", type=int, default=80)
+    ap.add_argument("--cache", help="JSON file: save each period's genomes there, or reuse them "
+                    "if it exists (skips the 12-minute evolution; vol_sizing.py reads it too)")
     ap.add_argument("--trials", type=int, default=40,
                     help="configurations tried in step 2 so far, for the deflated Sharpe")
     args = ap.parse_args()
 
-    from pathlib import Path
     paths = []
     for p in map(Path, args.data):
         paths += sorted(p.glob("*-1h.feather")) if p.is_dir() else [p]
@@ -126,6 +129,7 @@ def main():
           f"{args.evolve_fee:.2%}, test at {fee:.2%}/side, stoploss {sl:.0%}, cooldown {cd:g} h, "
           f"{args.seeds} seeds per period\n")
 
+    cache = json.loads(Path(args.cache).read_text()) if args.cache and Path(args.cache).exists() else {}
     names = ("vote",) + RULES
     daily = {k: [] for k in names + ("B&H",)}
     rows, caps, agree = [], {k: [] for k in names}, {r: [] for r in RULES}
@@ -135,9 +139,12 @@ def main():
         train = [c.window(first, val_a) for c in coins]
         val = [c.window(val_a, test_a) for c in coins]
         test = [c.window(test_a, test_b) for c in coins]
-        champs = [evolve_champion(net, train, val, args.evolve_fee, sl, cd, 90, "spread",
-                                  60, args.generations, args.seed + k)["g"]
-                  for k in range(args.seeds)]
+        key = f"{test_a:%Y-%m-%d}"
+        if key not in cache:
+            cache[key] = [evolve_champion(net, train, val, args.evolve_fee, sl, cd, 90, "spread",
+                                          60, args.generations, args.seed + k)["g"].tolist()
+                          for k in range(args.seeds)]
+        champs = [np.array(g) for g in cache[key]]
         acts = {"vote": [vote(net, champs, w.X) for w in test]}
         for r in RULES:
             acts[r] = [a[(c.date >= test_a) & (c.date < test_b)] for a, c in zip(rules[r], coins)]
@@ -161,6 +168,8 @@ def main():
         print("done", row[0], flush=True)
         test_a = test_b
 
+    if args.cache:
+        Path(args.cache).write_text(json.dumps(cache))
     print("\n## Each test piece (equal-weight 9-coin basket, after fees)\n")
     print("| Test piece | B&H basket | Vote | sma200 | sma50 | btc200 | Vote in market | "
           "Vote trades | Coins with vote alpha > 0 |")
