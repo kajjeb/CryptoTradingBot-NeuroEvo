@@ -5,6 +5,7 @@ Usage (run from the repository root):
     python neuroevo/evolve.py user_data/data/binance                  # every coin in the folder
     python neuroevo/evolve.py user_data/data/binance/BTC_USDT-1h.feather user_data/data/binance/ETH_USDT-1h.feather
     python neuroevo/evolve.py --synthetic                             # smoke test on random data
+    python neuroevo/evolve.py user_data/data/binance --candle-hours 4 --seeds 5 --cooldown-hours 24
 
 Get the data with Freqtrade (see doc/steam-deck-setup.md):
     freqtrade download-data -c config/config.example.json -c config/history-binance.json -t 1h --timerange 20221201-
@@ -14,6 +15,8 @@ How it avoids fooling itself:
     VALIDATE (next 20%): after every generation, the best net is also scored here; we keep
              the one that does best on data it never trained on.
     TEST     (last 20%): looked at once, at the end, by report.py. Never used to choose.
+    --seeds N: evolve N times from different random starts. If the results disagree a lot,
+             what the GA found is luck. All N champions then vote (neuro_engine.vote).
 
 Abbreviations used below:
     GA     = Genetic Algorithm (the evolution loop in neuro_engine.py)
@@ -28,8 +31,8 @@ import numpy as np
 from fitness import KRAKEN_MAKER_FEE, KRAKEN_TAKER_FEE, STOPLOSS, backtest, score
 from market_data import STRATEGY_DIR, load_coins, split_dates, synthetic_coins
 from features import FEATURE_NAMES
-from neuro_engine import GAConfig, Net, evolve, export_c_header, save_weights
-from report import full_report
+from neuro_engine import GAConfig, Net, evolve, export_c_header, save_weights, vote
+from report import full_report, summary_row
 
 TOPOLOGY = [len(FEATURE_NAMES), 6, 3]   # 9-6-3, same as the ESP32 NeuroEvo library
 
@@ -39,14 +42,20 @@ def main():
     ap.add_argument("data", nargs="*", help="folder(s) of *-1h.feather files, or single files")
     ap.add_argument("--synthetic", action="store_true")
     ap.add_argument("--generations", type=int, default=80)
-    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--seed", type=int, default=42, help="first random seed")
+    ap.add_argument("--seeds", type=int, default=1, help="how many evolutions (seed, seed+1, ...)")
     ap.add_argument("--fee", type=float, default=KRAKEN_TAKER_FEE)
     ap.add_argument("--piece-days", type=int, default=90,
                     help="score every coin on pieces of this many days (0 = whole period)")
+    ap.add_argument("--combine", choices=["spread", "worst"], default="spread",
+                    help="how pieces become one score (see fitness.score)")
     ap.add_argument("--pop", type=int, default=60, help="population size")
     ap.add_argument("--candle-hours", type=int, default=1,
-                    help="merge 1h candles into longer ones: 4 = 4h, 24 = daily")
+                    help="merge 1h candles into longer ones: 4 = 4h, 24 = daily. The inputs "
+                         "count in candles, so 4h candles also make every input 4x slower")
     ap.add_argument("--stoploss", type=float, default=STOPLOSS, help="0 = off")
+    ap.add_argument("--cooldown-hours", type=float, default=0.0,
+                    help="no new buy for this long after a stoploss exit")
     # Default output goes straight into the strategy folder, where Freqtrade reads it.
     ap.add_argument("--out", default=str(STRATEGY_DIR / "trader_weights.json"))
     args = ap.parse_args()
@@ -63,35 +72,64 @@ def main():
     validate = [c.window(*splits["validate"]) for c in coins]
 
     net = Net(TOPOLOGY)
-    print(f"genome size: {net.genome_size} floats, fee {args.fee:.2%}/side, stoploss {args.stoploss:.0%}")
+    print(f"genome size: {net.genome_size} floats, fee {args.fee:.2%}/side, stoploss "
+          f"{args.stoploss:.0%}, cooldown {args.cooldown_hours:g} h, score '{args.combine}'")
 
     def fitness_on(period):
-        return lambda g: score([backtest(net.act(g, c.X), c.o, c.h, c.l, c.c, args.fee, args.stoploss, c.hours)
-                                for c in period], args.piece_days)
+        return lambda g: score([backtest(net.act(g, c.X), c.o, c.h, c.l, c.c, args.fee,
+                                         args.stoploss, c.hours, args.cooldown_hours)
+                                for c in period], args.piece_days, args.combine)
 
     train_fit, val_fit = fitness_on(train), fitness_on(validate)
-    best = {"g": None, "val": -np.inf, "gen": -1}
 
-    def check_validation(gen, champion):
-        v = val_fit(champion)
-        if v > best["val"]:
-            best.update(g=champion.copy(), val=v, gen=gen)
+    def evolve_one(seed):
+        """Evolve on TRAIN; keep the generation champion that scores best on VALIDATE."""
+        best = {"g": None, "val": -np.inf, "gen": -1}
 
-    t0 = time.time()
-    evolve(net, train_fit, GAConfig(pop_size=args.pop, generations=args.generations, seed=args.seed),
-           on_generation=check_validation)
-    print(f"evolved in {time.time() - t0:.0f} s; picked generation {best['gen']} "
-          f"(train score {train_fit(best['g']):+.3f}, validation score {best['val']:+.3f})")
+        def check_validation(gen, champion):
+            v = val_fit(champion)
+            if v > best["val"]:
+                best.update(g=champion.copy(), val=v, gen=gen)
+
+        t0 = time.time()
+        evolve(net, train_fit, GAConfig(pop_size=args.pop, generations=args.generations, seed=seed),
+               on_generation=check_validation, log=None if args.seeds > 1 else print)
+        print(f"seed {seed}: evolved in {time.time() - t0:.0f} s; picked generation {best['gen']} "
+              f"(train score {train_fit(best['g']):+.3f}, validation score {best['val']:+.3f})")
+        return best
+
+    runs = [evolve_one(args.seed + k) for k in range(args.seeds)]
+    champions = [r["g"] for r in runs]
+    if len(runs) > 1:
+        act = lambda X: vote(net, champions, X)            # noqa: E731  (short and local)
+        # One line per seed: if these disagree a lot, the GA found luck, not a rule.
+        print("\n## Each seed alone (mean alpha/yr over 9 coins; net basket vs buy & hold basket)\n")
+        print("| Seed | Validate alpha | Test alpha | Test basket | Test B&H |\n|---|---|---|---|---|")
+        for k, g in enumerate(champions):
+            one = lambda X, g=g: net.act(g, X)              # noqa: E731
+            _, _, va, _ = summary_row(one, coins, *splits["validate"], args.fee, args.stoploss,
+                                      args.cooldown_hours)
+            tr, bh, ta, _ = summary_row(one, coins, *splits["test"], args.fee, args.stoploss,
+                                        args.cooldown_hours)
+            print(f"| {args.seed + k} | {va:+.2f} | {ta:+.2f} | {tr:+.1%} | {bh:+.1%} |")
+        print(f"\n## Vote of all {len(champions)} champions")
+    else:
+        act = lambda X: net.act(champions[0], X)           # noqa: E731
 
     for fee in (args.fee, KRAKEN_MAKER_FEE) if args.fee != KRAKEN_MAKER_FEE else (args.fee,):
         print(f"\n## Results at {fee:.2%} fee\n")
-        print(full_report(net, best["g"], coins, fee, args.stoploss))
+        print(full_report(act, coins, fee, args.stoploss, args.cooldown_hours))
 
-    save_weights(args.out, net, best["g"], {"features": FEATURE_NAMES, "fee": args.fee,
-                                            "stoploss": args.stoploss,
-                                            "coins": [c.name for c in coins],
-                                            "picked_generation": best["gen"],
-                                            "validation_score": best["val"]})
+    best = max(runs, key=lambda r: r["val"])
+    meta = {"features": FEATURE_NAMES, "fee": args.fee, "stoploss": args.stoploss,
+            "cooldown_hours": args.cooldown_hours, "candle_hours": args.candle_hours,
+            "coins": [c.name for c in coins], "picked_generation": best["gen"],
+            "validation_score": best["val"]}
+    if len(runs) > 1:
+        # "genome" stays a single net (the best on validation) so older readers still work;
+        # report.py and a voting strategy use all of them.
+        meta["vote_genomes"] = [g.tolist() for g in champions]
+    save_weights(args.out, net, best["g"], meta)
     export_c_header(args.out.replace(".json", ".h"), net, best["g"])
     print(f"\nsaved {args.out} and {args.out.replace('.json', '.h')}")
 
