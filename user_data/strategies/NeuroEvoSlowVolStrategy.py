@@ -16,6 +16,10 @@ after a SELL signal (the stoploss still fires at any time). Short in-and-out fli
 noise that paid two fees; with both rules the walk-forward made +45.7% (Sharpe 0.66, max
 drawdown 35%, 213 round trips instead of 269).
 
+Caveat (doc/step2-new-data-results.md): on 2019-2022 archive data, mostly a bull market, both
+rules cut the plain vote's return by about 40%. They suit falling markets, not all markets, so
+this is a variant to watch, not a replacement for NeuroEvoSlowStrategy.
+
 Same signals, stoploss, cooldown and orders as NeuroEvoSlowStrategy (this class inherits all
 of it); only the stake per trade and the minimum hold change. Not running as a paper bot: adding one needs Karl's go.
 
