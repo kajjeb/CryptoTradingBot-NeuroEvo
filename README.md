@@ -9,9 +9,9 @@ candles ──► features.py (9 inputs, scaled to -1..1)
         neuro_engine.py  9-6-3 net, tanh, argmax → BUY / HOLD / SELL
                │                       ▲
                ▼                       │ genomes (81 floats)
-          fitness.py  long/flat backtest with fees → score
+          fitness.py  long/flat backtest, fees + 8% stoploss → timing skill vs buy & hold
                │
-     evolve.py  GA on TRAIN · keeps the champion that scores best on VALIDATE · reports on TEST
+     evolve.py  GA on TRAIN (all coins) · keeps the champion that scores best on VALIDATE · reports on TEST
                │
                ├─► trader_weights.json ──► NeuroEvoStrategy.py (Freqtrade backtest / dry-run)
                └─► trader_weights.h    ──► ESP32 shared library (optional, e.g. a Cardputer display)
@@ -21,24 +21,65 @@ candles ──► features.py (9 inputs, scaled to -1..1)
 | Path | What it is |
 |---|---|
 | `user_data/strategies/` | Freqtrade strategy (`NeuroEvoStrategy.py`) plus the files it needs at trading time: `features.py`, `neuro_engine.py`, and the evolved `trader_weights.json` / `.h` |
-| `neuroevo/` | Offline tools: `evolve.py` (the GA), `fitness.py` (fast backtest used as the score), `compare_with_freqtrade.py` |
+| `neuroevo/` | Offline tools: `evolve.py` (the GA), `fitness.py` (fast backtest and the score), `market_data.py` (loads coins, splits dates), `report.py` (results per coin, basket, crash, rally), `compare_with_freqtrade.py` |
 | `config/` | Freqtrade settings. `config.example.json` is the Kraken dry-run setup for 9 coins in USD; `history-binance.json` switches downloads and backtests to Binance's longer history; the other two are overlays for the comparison run |
 | `doc/` | Setup guide, glossary, results, and the original hand-down notes |
 
-## Steps
+## Roadmap (step-by-step checklist)
+This list is the project's to-do list. Every pull request ticks off what it finished and
+adds what it learned, so this section always shows where the project stands.
+
+**Step 1: setup and data** ✅ done (PR #1)
+- [x] Code in the repo, Freqtrade installed on the Steam Deck (`dev` box), see [doc/steam-deck-setup.md](doc/steam-deck-setup.md)
+- [x] ~4 years of 1h candles for 9 coins (Binance history; trading will be on Kraken)
+- [x] Freqtrade's backtest agrees with `fitness.py` ([doc/step1-results.md](doc/step1-results.md))
+
+**Step 2: make it trade** (in progress)
+- [x] Explain the old score and why it rewarded sitting in cash
+- [x] New score: timing skill against buy & hold, so "always in cash" and "always holding" both score 0
+- [x] Evolve one net on all 9 coins at once, scored on 90-day pieces of every coin
+- [x] Kraken's real fee (0.80% taker / 0.40% maker per side) and the 8% stoploss inside the backtest
+- [x] Out-of-sample report: each coin, the 9-coin basket, cash, worst crash and best rally ([doc/step2-results.md](doc/step2-results.md))
+- [ ] Check the new stoploss model against Freqtrade on the Deck
+- [x] Result: no net beats buy & hold out-of-sample yet; with real fees the GA learns to (almost) never trade
+- [ ] Next: slower inputs / 4h decisions, a cooldown after a stoploss, maker orders; or paper-trade the benchmarks first
+
+**Step 3: paper trade** (weeks, on the Deck)
+- [ ] Freqtrade `--dry-run` on Kraken prices, beside benchmarks: buy & hold per coin, equal-weight basket, a stock Freqtrade strategy
+- [ ] Weekly comparison report
+- [ ] Monthly walk-forward re-evolution
+- [ ] Review the paper trade before any real money
+
+**Step 4: ESP32 companion** (Cardputer)
+- [ ] Status display from Freqtrade's API
+- [ ] Alerts
+- [ ] Physical kill switch
+
+## Commands
 Full instructions for the Steam Deck are in [doc/steam-deck-setup.md](doc/steam-deck-setup.md). In short:
-1. `pip install freqtrade` in a venv
+1. `pip install freqtrade` in a venv (optional, for a faster evolution: `pip install numba`)
 2. `freqtrade download-data -c config/config.example.json -c config/history-binance.json -t 1h --timerange 20221201-`
-3. `python neuroevo/evolve.py user_data/data/binance/BTC_USDT-1h.feather --generations 80`
-4. `freqtrade backtesting -c config/config.example.json -c config/history-binance.json -s NeuroEvoStrategy --fee 0.001 --timerange <test dates>`
-5. `freqtrade trade -c config/config.example.json --dry-run` and paper-trade for weeks before using real money
+3. `python neuroevo/evolve.py user_data/data/binance` evolves one net on all coins and prints the report
+4. `python neuroevo/report.py user_data/data/binance` re-prints the report for the saved weights
+5. `freqtrade backtesting -c config/config.example.json -c config/history-binance.json -s NeuroEvoStrategy --fee 0.008 --timerange <test dates>`
+6. `freqtrade trade -c config/config.example.json --dry-run` and paper-trade for weeks before using real money
 
 Short names are explained in [doc/glossary.md](doc/glossary.md).
 
 ## Things to tune
-- **`fitness.score()`**: this function decides what "good" means for your strategy. Try scoring the result against buy-and-hold.
+- **`fitness.score()`**: this function decides what "good" means for your strategy. It now scores timing skill against buy & hold on every coin.
 - **Inputs**: add a "currently in position" input. Freqtrade would then need `custom_exit` to use it.
 - **Walk-forward**: re-evolve every month on a rolling window. This works like your gateway's tournaments.
-- **Population fitness across several coins** (BTC, ETH, SOL) to reduce overfitting to one chart.
 
 The stoploss in the strategy is a hard limit that the net can't override. Keep exchange API keys off the ESP32 boards.
+
+## Working with Claude
+Start a message with a tag that says where you are, so Claude knows what you can do right now:
+
+| Tag | Where | What Claude does |
+|---|---|---|
+| `[Deck]` | At the Steam Deck | May suggest hands-on steps: pulling, running commands, plugging in the Cardputer |
+| `[Phone]` | Android phone | Short answers; anything that needs a keyboard waits |
+| `[Work]` | claude.ai at work | No Deck access, so Deck tasks wait; review, read and decide only |
+
+No tag means the same place as last time.

@@ -5,9 +5,12 @@ Each code file also explains its own abbreviations at the top.
 
 | Term | Meaning |
 |---|---|
+| **4h candle** | One candle covering 4 hours, made by merging four 1h candles (`--candle-hours 4`). |
+| **alpha (timing skill)** | Strategy log return minus (time in market × buy & hold log return), per year. Always in cash = 0, always holding = 0, random trading < 0. Positive only if the net is in the coin during the better hours. The GA's score (`fitness.score`). |
 | **ANN** | Artificial Neural Network. Here a small 9-6-3 network: 9 inputs, 6 hidden neurons, 3 outputs. |
 | **argmax** | "Index of the biggest value". The output neuron with the highest value wins: 0 = BUY, 1 = HOLD, 2 = SELL. |
 | **backtest** | Replay old candles and pretend to trade them, to see how a strategy would have done. |
+| **basket (equal-weight)** | 1/9 of the money in each of the 9 coins. "Buy & hold basket" buys them all at the start and never sells; it is the market benchmark. |
 | **buy & hold** | Buy at the start, never sell. The simplest benchmark: a strategy that can't beat it is not worth running. |
 | **candle** | One time slot of price data (here 1 hour): Open, High, Low, Close prices and Volume. |
 | **CCXT** | CryptoCurrency eXchange Trading library. Freqtrade uses it to talk to exchanges. |
@@ -28,9 +31,13 @@ Each code file also explains its own abbreviations at the top.
 | **IStrategy** | Freqtrade's base class for strategies ("I" = interface). |
 | **log return** | `log(price_now / price_before)`. Adds up nicely over time; ≈ percent change for small moves. |
 | **long / flat** | Long = holding the coin. Flat = holding cash. We never short (bet on price going down). |
+| **maker / taker fee** | Exchange fees. A taker order fills at once against waiting orders (Kraken, lowest tier: 0.80%). A maker order waits in the order book until someone fills it (0.40%). Paid on every buy and every sell. |
+| **numba / JIT** | numba is a Python library (BSD license) that compiles a Python function to machine code the first time it runs (JIT = Just-In-Time). Makes the backtest loop about 100× faster. Optional. |
 | **OHLCV** | Open, High, Low, Close, Volume: the five numbers in a candle. |
+| **out-of-sample (OOS)** | Data the GA did not train on (here: validate and test). Only out-of-sample results count as evidence. |
 | **overfitting** | The model memorises the past instead of learning something that still works later. |
 | **pair** | What is traded against what, e.g. `BTC/USDT` = Bitcoin priced in USDT. |
+| **piece** | The score cuts every coin's history into 90-day pieces and wants the net to do well in all of them, not just on average. |
 | **pip** | Python's package installer. |
 | **ROI** | Return On Investment. Freqtrade's `minimal_roi` is a take-profit table; ours is switched off. |
 | **round trip** | One buy plus its sell. Freqtrade counts trades this way. |
