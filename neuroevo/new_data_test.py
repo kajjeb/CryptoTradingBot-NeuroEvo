@@ -27,6 +27,12 @@ Variants, all fixed before this data was looked at:
     mixedw    the same voters, the nets weighted 1/2 and each rule 1/4 (trial 48)
     regime    mixed3 while Bitcoin is above its 200-day average, the 15-net vote alone
               otherwise (trial 49)
+    reentry20 the vote, but after any exit a coin is bought again only on a close above its
+              previous 20 days' highest close (trial 50)
+    mixed4    4 voters: the 15-net vote, a second 15-net vote on inputs with every lookback x3
+              (evolved by the same recipe), sma50, breakout; in at 3 of 4, out at 1 of 4 or
+              fewer, otherwise keep (trial 51). Where the x3 family has no nets yet (too
+              little history for its 400-day average), the other 3 vote, 2 of 3
 
 Usage (from the repository root; Part A evolves 11 x 15 nets, about 15 minutes):
     python neuroevo/new_data_test.py --archive user_data/data/binance-archive \
@@ -58,7 +64,8 @@ TRAIN = ["BTC", "ETH", "BNB", "XRP", "ADA", "LINK"]
 UNSEEN = ["LTC", "DOT", "ATOM", "DOGE", "TRX", "BCH", "XLM", "ETC"]
 DEAD = ["LUNA", "FTT"]
 CUT_AFTER = {"LUNA": "2022-05-13 00:00"}       # the file has the NEW LUNA after this
-VARIANTS = ("vote", "voltarget", "minhold", "gated", "sma50", "mixed3", "mixedw", "regime")
+VARIANTS = ("vote", "voltarget", "minhold", "gated", "sma50", "mixed3", "mixedw", "regime",
+            "reentry20", "mixed4")
 MIXED_WEIGHTS = {"mixed3": (1 / 3, 1 / 3, 1 / 3), "mixedw": (1 / 2, 1 / 4, 1 / 4)}  # nets, sma50, breakout
 MIN_DAYS = 30                                  # a coin needs this many days in a window
 
@@ -113,7 +120,8 @@ def efficiency_gate(close: pd.Series) -> pd.Series:
     return er >= er.rolling(365, min_periods=180).median()
 
 
-def run_coin(net, champs, w, target, vol, gate, sma_up, fee, bo=None, btc_up=None):
+def run_coin(net, champs, w, target, vol, gate, sma_up, fee, bo=None, btc_up=None,
+             hi20=None, acts3=None):
     """{variant: (daily returns, stake-weighted held, entry candle indexes)} for one coin window."""
     sl, cd = STOPLOSS, 24
     acts = vote(net, champs, w.X)
@@ -148,6 +156,16 @@ def run_coin(net, champs, w, target, vol, gate, sma_up, fee, bo=None, btc_up=Non
     rg = np.where(up, mixed_actions(acts, sma_in, bo_in, MIXED_WEIGHTS["mixed3"]), acts)
     rt = backtest(rg, w.o, w.h, w.l, w.c, fee, sl, w.hours, cd)
     out["regime"] = (daily_returns(rt), rt["held"], entries(rt["held"]))
+    ok = hi20.reindex(w.date).fillna(False).to_numpy(bool)
+    re = backtest(acts, w.o, w.h, w.l, w.c, fee, sl, w.hours, cd, reentry_ok=ok)
+    out["reentry20"] = (daily_returns(re), re["held"], entries(re["held"]))
+    if acts3 is None:     # x3 family not available yet (too little history): the 3 others, 2 of 3
+        m4 = mixed_actions(acts, sma_in, bo_in, MIXED_WEIGHTS["mixed3"])
+    else:
+        score = (stance(acts) + stance(acts3) + sma_in + bo_in) / 4
+        m4 = np.where(score >= 0.75, 0, np.where(score <= 0.25, 2, 1))
+    mx = backtest(m4, w.o, w.h, w.l, w.c, fee, sl, w.hours, cd)
+    out["mixed4"] = (daily_returns(mx), mx["held"], entries(mx["held"]))
     return out
 
 
@@ -217,6 +235,7 @@ def main():
     ap.add_argument("--current", required=True)
     ap.add_argument("--cache-a", required=True, help="Part A genomes (created if missing)")
     ap.add_argument("--cache-b", required=True, help="walk_forward.py --cache file (Part B)")
+    ap.add_argument("--cache-x3", required=True, help="genomes of the x3 net family (created if missing)")
     ap.add_argument("--seeds", type=int, default=15)
     ap.add_argument("--seed", type=int, default=100)
     ap.add_argument("--fee", type=float, default=KRAKEN_MAKER_FEE)
@@ -230,6 +249,9 @@ def main():
     sma_up = {k: (lambda s: s > s.rolling(50).mean())(df.set_index("date")["close"])
               for k, df in daily.items()}
     bo = {k: breakout_state(df.set_index("date")["close"]) for k, df in daily.items()}
+    hi20 = {k: (lambda c: c > c.shift(1).rolling(20).max())(df.set_index("date")["close"])
+            for k, df in daily.items()}
+    coins3 = {k: make_coin(f"{k}/USDT", df, 24, "slow3", btc) for k, df in daily.items()}
     bc = btc.set_index("date")["close"]
     btc_up = bc > bc.rolling(200).mean()
     b_close = btc.set_index("date")["close"]
@@ -242,14 +264,47 @@ def main():
         v = pd.concat([vol[n] for n in names], axis=1)
         return float(np.nanmedian(v[v.index < a].to_numpy()))
 
-    def evaluate(a, b, champs, names, train_names):
+    def evolve_x3(key, a, train_names, cache):
+        """The second, slower net family: same recipe on the x3 inputs, cached like the first."""
+        if key not in cache:
+            first3 = min(coins3[n].date.iloc[0] for n in train_names)
+            va = a - STEP
+            tr = [coins3[n].window(first3, va) for n in train_names]
+            vl = [coins3[n].window(va, a) for n in train_names]
+            keep = [k for k, (t, v) in enumerate(zip(tr, vl)) if len(t.c) >= 90 and len(v.c) >= MIN_DAYS]
+            if not keep:                    # not enough history yet for the x3 inputs
+                cache[key] = []
+                return []
+            cache[key] = [evolve_champion(net, [tr[k] for k in keep], [vl[k] for k in keep], 0.0,
+                                          STOPLOSS, 24, 90, "spread", 60, 80, args.seed + s)["g"].tolist()
+                          for s in range(args.seeds)]
+            Path(args.cache_x3).write_text(json.dumps(cache))
+            print("evolved x3", key, flush=True)
+        return [np.array(g) for g in cache[key]]
+
+    cache_x3 = json.loads(Path(args.cache_x3).read_text()) if Path(args.cache_x3).exists() else {}
+    disagree = {}
+
+    def evaluate(a, b, champs, names, train_names, champs3):
         target = target_before(a, train_names)
         per, px = {}, {}
         for n in names:
             w = coins[n].window(a, b)
             if len(w.c) < MIN_DAYS:
                 continue
-            per[n] = run_coin(net, champs, w, target, vol[n], gate[n], sma_up[n], args.fee, bo[n], btc_up)
+            w3 = coins3[n].window(a, b)
+            acts3 = None                                       # no x3 nets for this period
+            if champs3 and len(w3.c):
+                acts3 = np.full(len(w.c), 1)                   # HOLD where x3 inputs aren't ready
+                pos = pd.Index(w.date).get_indexer(w3.date)
+                acts3[pos[pos >= 0]] = vote(net, champs3, w3.X)[pos >= 0]
+            lab = regime.reindex(w.date).to_numpy() == "sideways"
+            if acts3 is not None:
+                d = disagree.setdefault(str(a.year >= 2024), [0, 0])
+                d[0] += int((stance(vote(net, champs, w.X)) != stance(acts3))[lab].sum())
+                d[1] += int(lab.sum())
+            per[n] = run_coin(net, champs, w, target, vol[n], gate[n], sma_up[n], args.fee, bo[n], btc_up,
+                              hi20[n], acts3)
             px[n] = (w.date, w.c)
         return per, px
 
@@ -272,8 +327,9 @@ def main():
             Path(args.cache_a).write_text(json.dumps(cache_a))
             print("evolved", key, flush=True)
         champs = [np.array(g) for g in cache_a[key]]
+        champs3 = evolve_x3(key, a, TRAIN, cache_x3)
         for name, names in (("trained", TRAIN), ("unseen", UNSEEN), ("dead", DEAD)):
-            per, px = evaluate(a, b, champs, names, TRAIN)
+            per, px = evaluate(a, b, champs, names, TRAIN, champs3)
             pieces[name].append((a, b, per, px))
         a = b
 
@@ -305,19 +361,23 @@ def main():
         if b - a < pd.Timedelta(days=MIN_DAYS):
             continue
         champs = [np.array(g) for g in cache_b[key]]
-        per, px = evaluate(a, b, champs, UNSEEN + ["FTT"], [n for n in nine if n in vol])
+        champs3 = evolve_x3("C" + key, a, nine, cache_x3)
+        per, px = evaluate(a, b, champs, UNSEEN + ["FTT"], nine, champs3)
         pb.append((a, b, per, px))
     pc = []
     for key in sorted(cache_b):
         a = pd.Timestamp(key, tz="UTC")
         b = min(a + STEP, max(coins[n].date.iloc[-1] for n in nine) + pd.Timedelta(days=1))
         champs = [np.array(g) for g in cache_b[key]]
-        per, px = evaluate(a, b, champs, nine, nine)
+        per, px = evaluate(a, b, champs, nine, nine, evolve_x3("C" + key, a, nine, cache_x3))
         pc.append((a, b, per, px))
     print("\n## Part C: round 1 walk-forward nets on our 9 coins (the data every choice was made on)")
     report("C. Our 9 coins, 2024-04 → 2026-12", pc, regime)
     print("\n## Part B: round 1 walk-forward nets (trained on our 9 coins) on 8 unseen coins + FTT")
     report("B. Unseen coins, 2024-04 → 2026-10", pb, regime)
+    for k, (x, n) in disagree.items():
+        print(f"\nx3 nets vs daily nets, sideways days {'2024-26' if k == 'True' else '2019-22'}: "
+              f"disagree on {x / max(n, 1):.0%} of {n} coin-days")
 
 
 if __name__ == "__main__":

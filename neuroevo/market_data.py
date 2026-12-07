@@ -59,13 +59,14 @@ def read_candles(path: Path, hours: int = 1) -> pd.DataFrame:
 
 def make_coin(name: str, df: pd.DataFrame, hours: int, inputs: str = "fast",
               btc: pd.DataFrame | None = None) -> Coin:
-    """inputs: "fast" = features.py (hours), "slow" = features_slow.py (days to months)."""
-    if inputs == "slow":
+    """inputs: "fast" = features.py (hours), "slow" = features_slow.py (days to months),
+    "slow3" = the same with every lookback x3 (a slower second family, trial 51)."""
+    if inputs in ("slow", "slow3"):
         btc_close = None
         if btc is not None:   # BTC's closes on this coin's dates (missing hours: last known)
             btc_close = (btc.set_index("date")["close"].reindex(df["date"]).ffill()
                          .reset_index(drop=True))
-        X = compute_slow_features(df, btc_close).to_numpy()
+        X = compute_slow_features(df, btc_close, 3 if inputs == "slow3" else 1).to_numpy()
     else:
         X = compute_features(df).to_numpy()
     ok = ~np.isnan(X).any(axis=1)          # drop the warm-up candles (inputs not ready)
