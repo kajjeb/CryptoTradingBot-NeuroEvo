@@ -219,3 +219,17 @@ Run: `python neuroevo/new_data_test.py ... --round9` (same caches, nothing re-ev
 - **Cost (A3):** re-entry only after a new high gives up the first leg of every rebound, which is
   why it trails the plain vote on LUNA/FTT's 2021 run (+474% vs +761%) while still avoiding both
   collapses.
+
+## Freqtrade check of NeuroEvoSlowReentryStrategy (Deck, 2026-12-07)
+
+Binance history, 1d, fee 0.4%, `--enable-protections`, 9 coins, commit f5d2d12.
+
+| Period | Market | Re-entry | Plain vote | Trades (re / plain) | Stoploss exits (re / plain) | Wallet drawdown (re / plain) |
+|---|---|---|---|---|---|---|
+| Test 2026-02-15 → 2026-12-06 | -35.5% | +17.3% | +13.2% | 31 / 45 | 4 / 9 | 12.9% / 16.6% |
+| Validate 2025-04-28 → 2026-02-15 | -33.4% | -1.2% | -12.5% | 42 / 66 | 17 / 25 | 23.8% / 28.8% |
+
+Every re-entry (22 in test, 33 in validate) had a signal-day close above the previous 20 days'
+highest close; none broke the rule. About 130 coin-days per period had a BUY signal refused by
+the rule. `compare_with_freqtrade.py` has no re-entry option yet, so fitness.py was not compared
+trade for trade here.
