@@ -103,3 +103,38 @@ drawdown in two of five sets, but never the best worst piece. It is a smoother m
 better than both. Neither the vote nor the 50-day rule wins in every market; the paper trade
 already runs both (`neuroevo-slow` and `trend50`), and the weekly report can show their
 50/50 blend without a new bot.
+
+## Round 7: a mixed vote of different kinds of voters (Karl's idea, trials 47-48)
+
+Instead of 15 nets of the same kind, three different voters vote every day: the 15-net vote
+(counted as ONE voter, so it can't outvote the rest), the 50-day rule, and a breakout rule (in
+after a close above the previous 50 days' highest close, out after a close below the previous
+20 days' lowest). `mixed3` = one vote each, in when 2 of 3 say in. `mixedw` = nets 1/2, each
+rule 1/4. Both, and their pass bar, were written in [trial-log.md](trial-log.md) before the
+run. Same 0.40% fee, 8% stop, 24 h cooldown, all-or-nothing stake. Part C re-runs our 9 coins
+in 2024-26 with the same code (the vote comes out at +25.7% again, so it matches round 1;
+`minhold` differs a little from round 2 because the volatility target here sees the longer
+archive history).
+
+Not included: nets on other inputs or timeframes. The fast 1h and 4h nets showed no skill
+after fees in round 2, so they would add a noisy voter, and they would need new evolutions.
+
+| Data | Vote | sma50 | mixed3 | mixedw | B&H |
+|---|---|---|---|---|---|
+| A1: 6 coins, 2019-22 | +453.7%, worst -18.3% | +830.2%, worst -23.7% | **+963.9%**, Sharpe 1.42, worst -22.2% | +679.3%, worst -22.8% | +732.5% |
+| A2: 8 unseen coins, 2019-22 | +370.8%, worst -23.3% | **+530.6%**, worst -30.8% | +385.7%, worst -30.8% | +221.5%, worst -31.5% | +573.3% |
+| A3: LUNA + FTT | +760.7% | **+1023.2%** | +896.3%, worst -20.2% | +882.5% | -49.4% |
+| C: our 9 coins, 2024-26 | **+25.7%**, DD 42.9% | +16.1% | +3.8% | +23.9%, **DD 36.4%** | -39.2% |
+| B: 8 unseen coins + FTT, 2024-26 | **+17.0%**, worst -27.3% | -46.4% | -19.4%, worst -27.7% | +14.7%, **worst -23.0%** | -49.5% |
+
+**Both fail the pre-registered bar.** The 2019-22 return bar (at least +642%) is met by both
+(mixed3 +963.9%, the best of everything there; mixedw +679.3%), but the worst piece on unseen
+coins is worse than the plain vote's in 2019-22 for both (-30.8% and -31.5% vs -23.3%), and
+mixed3 also in 2024-26.
+
+What it shows: with equal votes the two rules outvote the nets, so `mixed3` behaves like a
+better 50-day rule: excellent in the 2019-22 bull, poor in the 2024-26 falls (+3.8% and -19.4%
+where the plain vote made +25.7% and +17.0%). Giving the nets half the weight (`mixedw`)
+lands between the vote and the rules almost everywhere, like the money blend of round 6. No
+mix beats the plain vote in every market; the plain vote remains the steadiest across all
+five data sets.
