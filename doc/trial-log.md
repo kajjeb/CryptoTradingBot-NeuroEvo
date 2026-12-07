@@ -38,6 +38,7 @@ Rule for new data: when data that was never used for any choice is added (older 
 coins never trained on), report the deflated Sharpe on that new data on its own as well.
 | 47 | 2026-12-07 | PRE-REGISTERED (Karl's idea, research idea 40): mixed vote of 3 voters with equal weight: the 15-net vote (as ONE voter, its own majority), the 50-day rule (close > 50-day average), a breakout rule (in at a close above the previous 50 days' highest close, out at a close below the previous 20 days' lowest); in when at least 2 of 3 say in. Same stop, cooldown, fee | new_data_test.py `mixed3` | FAILED: worst unseen piece -30.8% (2019-22) and -27.7% (2024-26) vs vote -23.3% / -27.3%; 2019-22 +963.9% passes |
 | 48 | 2026-12-07 | PRE-REGISTERED: same voters, nets weight 1/2, each rule 1/4 (in when the weighted score > 1/2, out when < 1/2, otherwise keep) | new_data_test.py `mixedw` | FAILED: worst unseen piece -31.5% (2019-22) vs vote -23.3%; 2019-22 +679.3% passes |
+| 49 | 2026-12-07 | PRE-REGISTERED (research idea 41): regime-switched mixed vote: while BTC's daily close is above its 200-day average use `mixed3` (2 of 3: nets, sma50, breakout), otherwise the 15-net vote alone. 200 days fixed. Same bar as 47-48 | new_data_test.py `regime` | see below |
 
 Pre-registered bar for 47 and 48 (from the research thread, fixed before running): on unseen coins
 the worst 4-month piece no worse than the plain vote; on the 6 coins in 2019-22 a return at least
