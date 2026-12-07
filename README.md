@@ -40,7 +40,7 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Evolve one net on all 9 coins at once, scored on 90-day pieces of every coin
 - [x] Kraken's real fee (0.80% taker / 0.40% maker per side) and the 8% stoploss inside the backtest
 - [x] Out-of-sample report: each coin, the 9-coin basket, cash, worst crash and best rally ([doc/step2-results.md](doc/step2-results.md))
-- [ ] Check the new stoploss model against Freqtrade on the Deck
+- [x] Check the new stoploss model against Freqtrade on the Deck: they agree (trades, stops and entry times identical; returns within 0.2 points)
 - [x] Result: no net beats buy & hold out-of-sample yet; with real fees the GA learns to (almost) never trade
 - [x] Round 2: 4h / 12h / daily decisions, cooldown after a stoploss, maker fee, "worst third" score, 5 seeds + vote ([doc/step2-round2-results.md](doc/step2-round2-results.md))
 - [x] Result: still no skill after fees. Fee breakeven of the inputs' signal is below 0.05% per side; Kraken's cheapest is 0.40%
