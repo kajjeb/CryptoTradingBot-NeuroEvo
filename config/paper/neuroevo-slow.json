@@ -1,0 +1,33 @@
+{
+    "_comment": "The slow-input daily vote of 15 nets (NeuroEvoSlowStrategy, weights in trader_weights_slow.json). Unlike the other bots it uses LIMIT orders on our side of the order book, so a fill pays Kraken's 0.40% maker fee; an order not filled within 6 hours is cancelled. Loaded after common.json, so these settings replace its market orders and 0.8% fee for this bot only. timeframe is set here because config.example.json (1h) wins over the strategy otherwise.",
+    "strategy": "NeuroEvoSlowStrategy",
+    "timeframe": "1d",
+    "bot_name": "paper-neuroevo-slow",
+    "db_url": "sqlite:///user_data/paper/neuroevo-slow.sqlite",
+    "api_server": {
+        "listen_port": 8096
+    },
+    "fee": 0.004,
+    "order_types": {
+        "entry": "limit",
+        "exit": "limit",
+        "stoploss": "market",
+        "stoploss_on_exchange": false
+    },
+    "entry_pricing": {
+        "price_side": "same",
+        "use_order_book": true,
+        "order_book_top": 1,
+        "price_last_balance": 0.0
+    },
+    "exit_pricing": {
+        "price_side": "same",
+        "use_order_book": true,
+        "order_book_top": 1
+    },
+    "unfilledtimeout": {
+        "entry": 360,
+        "exit": 360,
+        "unit": "minutes"
+    }
+}

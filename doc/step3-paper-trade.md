@@ -14,9 +14,10 @@ and a weekly report compares them.
 | `trend50` | `TrendFollow50Strategy.py` | 8093 | Holds a coin while its daily close is above its 50-day average | The simplest rule with research support. If NeuroEvo can't beat this, evolution adds nothing |
 | `breakout` | `BreakoutStrategy.py` | 8094 | Holds a coin after new highs, voted over 10 to 160 day lookbacks, exits on a channel stop | The strongest published long/flat multi-coin rule ("Catching Crypto Trends", 2025); a hard benchmark |
 | `sample` | `sample_strategy.py` (Freqtrade's own) | 8095 | Freqtrade's stock example: RSI, Bollinger bands, TEMA | A "stock Freqtrade strategy", run unchanged |
+| `neuroevo-slow` | `NeuroEvoSlowStrategy.py` | 8096 | The 15-net vote on the slow inputs (`trader_weights_slow.json`), one decision a day, 8% stoploss then a 1-day lock, **limit orders at 0.4% fee** | The first NeuroEvo version with out-of-sample skill after fees ([step2-round3-results.md](step2-round3-results.md)). Added 2026-12-07 |
 | *blend* | (computed in the report) | | Half the basket, half NeuroEvo | A bot can be worth running as crash protection even if it doesn't beat buy & hold alone |
 
-All bots: Kraken USD prices, 1h candles, market orders, **0.8% fee per buy and per sell**
+All bots except `neuroevo-slow`: Kraken USD prices, 1h candles, market orders, **0.8% fee per buy and per sell**
 (Kraken taker fee at Karl's tier), long/flat only, at most one trade per coin.
 Benchmarks follow their published rules, so only NeuroEvo has the 8% stoploss.
 
