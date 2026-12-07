@@ -15,6 +15,7 @@ Each code file also explains its own abbreviations at the top.
 | **candle** | One time slot of price data (here 1 hour): Open, High, Low, Close prices and Volume. |
 | **CCXT** | CryptoCurrency eXchange Trading library. Freqtrade uses it to talk to exchanges. |
 | **cooldown** | A pause after a stoploss exit during which the bot may not buy that coin again (`--cooldown-hours`). Freqtrade's version is the StoplossGuard protection. |
+| **data snooping** | Fooling yourself by looking at the same test data many times while trying ideas: sooner or later one looks good by luck. |
 | **distrobox** | Tool that runs another Linux (here Ubuntu 24.04) inside SteamOS, so normal `apt`/`pip` installs don't touch the read-only system. |
 | **drawdown (DD)** | Drop from the highest point reached so far. Max drawdown = the worst one. |
 | **dry-run** | Freqtrade paper trading: live prices, fake money, no real orders. |
@@ -30,6 +31,7 @@ Each code file also explains its own abbreviations at the top.
 | **GA** | Genetic Algorithm: keep the best, breed (crossover), mutate, repeat. |
 | **genome** | The flat list of all 81 weights and biases of one network. Same layout as the ESP32 C++ library. |
 | **HBAR** | The coin of the Hedera network. |
+| **informative pair** | Freqtrade's way to let a strategy read another coin's candles, e.g. BTC's trend while trading SOL. |
 | **IStrategy** | Freqtrade's base class for strategies ("I" = interface). |
 | **log return** | `log(price_now / price_before)`. Adds up nicely over time; ≈ percent change for small moves. |
 | **long / flat** | Long = holding the coin. Flat = holding cash. We never short (bet on price going down). |
@@ -47,6 +49,8 @@ Each code file also explains its own abbreviations at the top.
 | **seed** | The starting number of the random number generator. Different seeds give different evolutions; if they disagree a lot, the result is luck. |
 | **Sharpe ratio** | Average return divided by how much it wobbles. Higher = smoother gains. `sharpe_like` is our version. |
 | **slippage** | The difference between the price a bot expects and the price it really gets, usually 0.05 to 0.3% per trade. |
+| **slow inputs** | The 9 inputs in `features_slow.py`: they look back days to months (`--inputs slow`), against hours for the fast inputs in `features.py`. |
+| **SMA** | Simple Moving Average: the plain average of the last N closes. `sma200d` = the 200-day average, the classic long-term trend line. |
 | **spot** | Buying the real coin (no borrowing, no futures). |
 | **stake** | The amount of money put into one trade. `"unlimited"` = split the wallet between open trades. |
 | **stoploss** | Automatic sell when a trade is down a set amount. Ours is 8% and the network can't override it. |
@@ -60,4 +64,5 @@ Each code file also explains its own abbreviations at the top.
 | **volatility sizing** | Putting less money in a trade when the coin moves wildly, so every trade carries about the same risk. Not added yet. |
 | **vote (ensemble)** | Several nets decide together: BUY or SELL only when more than half agree, otherwise HOLD (`neuro_engine.vote`). |
 | **walk-forward** | Re-train regularly on a rolling window of recent history, then trade the next period. |
+| **weight perturbation** | Add small random noise to every weight and re-test. If the result collapses, the net was balanced on a knife edge (overfit). |
 | **z-score** | How many standard deviations a value is away from its recent average. |

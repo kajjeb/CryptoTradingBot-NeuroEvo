@@ -20,7 +20,7 @@ candles ──► features.py (9 inputs, scaled to -1..1)
 ## Folder layout
 | Path | What it is |
 |---|---|
-| `user_data/strategies/` | Freqtrade strategy (`NeuroEvoStrategy.py`) plus the files it needs at trading time: `features.py`, `neuro_engine.py`, and the evolved `trader_weights.json` / `.h` |
+| `user_data/strategies/` | Freqtrade strategy (`NeuroEvoStrategy.py`) plus the files it needs at trading time: `features.py` (fast inputs), `features_slow.py` (slow inputs), `neuro_engine.py`, and the evolved `trader_weights.json` / `.h` (`trader_weights_slow.*` = the 15-net slow vote) |
 | `neuroevo/` | Offline tools: `evolve.py` (the GA), `fitness.py` (fast backtest and the score), `market_data.py` (loads coins, splits dates), `report.py` (results per coin, basket, crash, rally), `compare_with_freqtrade.py` |
 | `config/` | Freqtrade settings. `config.example.json` is the Kraken dry-run setup for 9 coins in USD; `history-binance.json` switches downloads and backtests to Binance's longer history; the other two are overlays for the comparison run |
 | `doc/` | Setup guide, glossary, results, and the original hand-down notes |
@@ -44,7 +44,9 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Result: no net beats buy & hold out-of-sample yet; with real fees the GA learns to (almost) never trade
 - [x] Round 2: 4h / 12h / daily decisions, cooldown after a stoploss, maker fee, "worst third" score, 5 seeds + vote ([doc/step2-round2-results.md](doc/step2-round2-results.md))
 - [x] Result: still no skill after fees. Fee breakeven of the inputs' signal is below 0.05% per side; Kraken's cheapest is 0.40%
-- [ ] Next: new inputs aimed at slow, large moves (weekly trend, 50/200-day averages, BTC trend); then smoothed fitness and walk-forward
+- [x] Round 3: 9 slow inputs (week/month momentum, 50/200-day averages, 90-day drawdown, BTC trend), daily decisions ([doc/step2-round3-results.md](doc/step2-round3-results.md))
+- [x] Result: first out-of-sample skill after the 0.40% maker fee (15/15 seeds positive in validation, 14/15 in test; vote: +12% vs −37% buy & hold in test). One bear-market test period only
+- [ ] Next: a Freqtrade strategy for the slow daily vote (BTC informative pair, limit orders, StoplossGuard), Freqtrade check, then add it to the paper trade
 
 **Step 3: paper trade** (weeks, on the Deck)
 - [ ] Freqtrade `--dry-run` on Kraken prices, beside benchmarks: buy & hold per coin, equal-weight basket, a stock Freqtrade strategy
@@ -61,7 +63,7 @@ adds what it learned, so this section always shows where the project stands.
 Full instructions for the Steam Deck are in [doc/steam-deck-setup.md](doc/steam-deck-setup.md). In short:
 1. `pip install freqtrade` in a venv (optional, for a faster evolution: `pip install numba`)
 2. `freqtrade download-data -c config/config.example.json -c config/history-binance.json -t 1h --timerange 20221201-`
-3. `python neuroevo/evolve.py user_data/data/binance` evolves one net on all coins and prints the report (try `--candle-hours 4 --cooldown-hours 24 --seeds 5`)
+3. `python neuroevo/evolve.py user_data/data/binance` evolves one net on all coins and prints the report (best so far: `--inputs slow --candle-hours 24 --cooldown-hours 24 --fee 0 --seeds 15`)
 4. `python neuroevo/report.py user_data/data/binance` re-prints the report for the saved weights
 5. `freqtrade backtesting -c config/config.example.json -c config/history-binance.json -s NeuroEvoStrategy --fee 0.008 --timerange <test dates>`
 6. `freqtrade trade -c config/config.example.json --dry-run` and paper-trade for weeks before using real money

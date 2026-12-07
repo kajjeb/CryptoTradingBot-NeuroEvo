@@ -31,6 +31,7 @@ import numpy as np
 from fitness import KRAKEN_MAKER_FEE, KRAKEN_TAKER_FEE, STOPLOSS, backtest, score
 from market_data import STRATEGY_DIR, load_coins, split_dates, synthetic_coins
 from features import FEATURE_NAMES
+from features_slow import SLOW_FEATURE_NAMES
 from neuro_engine import GAConfig, Net, evolve, export_c_header, save_weights, vote
 from report import full_report, summary_row
 
@@ -50,6 +51,8 @@ def main():
     ap.add_argument("--combine", choices=["spread", "worst"], default="spread",
                     help="how pieces become one score (see fitness.score)")
     ap.add_argument("--pop", type=int, default=60, help="population size")
+    ap.add_argument("--inputs", choices=["fast", "slow"], default="fast",
+                    help="fast = features.py (hours), slow = features_slow.py (days to months)")
     ap.add_argument("--candle-hours", type=int, default=1,
                     help="merge 1h candles into longer ones: 4 = 4h, 24 = daily. The inputs "
                          "count in candles, so 4h candles also make every input 4x slower")
@@ -62,7 +65,7 @@ def main():
     if not args.data and not args.synthetic:
         ap.error("give a data folder / files, or --synthetic")
 
-    coins = synthetic_coins() if args.synthetic else load_coins(args.data, args.candle_hours)
+    coins = synthetic_coins() if args.synthetic else load_coins(args.data, args.candle_hours, args.inputs)
     splits = split_dates(coins)
     print(f"{len(coins)} coins: {', '.join(c.name for c in coins)}")
     for name, (a, b) in splits.items():
@@ -121,7 +124,9 @@ def main():
         print(full_report(act, coins, fee, args.stoploss, args.cooldown_hours))
 
     best = max(runs, key=lambda r: r["val"])
-    meta = {"features": FEATURE_NAMES, "fee": args.fee, "stoploss": args.stoploss,
+    # The strategy checks this list, so slow-input weights can't be traded by mistake with
+    # the fast inputs.
+    meta = {"features": SLOW_FEATURE_NAMES if args.inputs == "slow" else FEATURE_NAMES, "fee": args.fee, "stoploss": args.stoploss,
             "cooldown_hours": args.cooldown_hours, "candle_hours": args.candle_hours,
             "coins": [c.name for c in coins], "picked_generation": best["gen"],
             "validation_score": best["val"]}
