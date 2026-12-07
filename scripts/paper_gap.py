@@ -29,9 +29,15 @@ TIMEFRAMES = ("1h", "1d")
 DATA_DIR = PROJECT / "user_data" / "data" / "kraken"
 
 
-def paper_configs(bot: str) -> list[str]:
-    return [str(PROJECT / "config" / p) for p in
-            ("config.example.json", "paper/common.json", f"paper/{bot}.json")]
+def paper_configs() -> list[str]:
+    # Not the bot's own file: its api_server part (port only) fails Freqtrade's config
+    # check when no password is loaded. The strategy name is passed separately.
+    return [str(PROJECT / "config" / p) for p in ("config.example.json", "paper/common.json")]
+
+
+def bot_strategy(bot: str) -> str:
+    import json
+    return json.loads((PROJECT / "config" / "paper" / f"{bot}.json").read_text())["strategy"]
 
 
 def update_kraken_candles(pairs: list[str]) -> None:
@@ -56,7 +62,7 @@ def backtest_return(bot: str, since: str) -> float:
     from freqtrade.enums import RunMode
     from freqtrade.optimize.backtesting import Backtesting
 
-    args = {"config": paper_configs(bot), "timerange": f"{since}-", "export": "none",
+    args = {"config": paper_configs(), "strategy": bot_strategy(bot), "timerange": f"{since}-", "export": "none",
             "user_data_dir": str(PROJECT / "user_data")}
     config = Configuration(args, RunMode.BACKTEST).get_config()
     bt = Backtesting(config)

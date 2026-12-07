@@ -49,7 +49,7 @@ case "${1:-help}" in
     echo $$ > "$PAPER_DIR/$bot.pid"   # exec keeps this process number for freqtrade
     exec freqtrade trade \
         -c config/config.example.json -c config/paper/common.json \
-        -c "config/paper/$bot.json" -c "$PAPER_DIR/api.json" \
+        -c "config/paper/$bot.json" -c config/paper/api-server.json -c "$PAPER_DIR/api.json" \
         --logfile "user_data/logs/paper-$bot.log"
     ;;
   kill)       # used by systemd on stop, inside the box: ask one bot to shut down cleanly

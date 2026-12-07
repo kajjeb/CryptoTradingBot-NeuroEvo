@@ -3,5 +3,5 @@
     "strategy": "SampleStrategy",
     "bot_name": "paper-sample",
     "db_url": "sqlite:///user_data/paper/sample.sqlite",
-    "api_server": {"listen_port": 8085}
+    "api_server": {"listen_port": 8095}
 }

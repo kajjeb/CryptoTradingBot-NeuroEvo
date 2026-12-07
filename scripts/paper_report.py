@@ -88,8 +88,9 @@ def coin_rows() -> list[str]:
     for pair, c in sorted(coins.groupby("pair"), key=lambda x: x[0]):
         last = c.iloc[-1]
         past = c[c["time_utc"] <= week_ago]
-        week = last["price"] / past["price"].iloc[-1] - 1 if len(past) else float("nan")
-        rows.append(f"| {pair} | {last['price'] / last['entry_price'] - 1:+.2%} | {week:+.2%} |")
+        # "-" until the paper trade is a week old
+        week = f"{last['price'] / past['price'].iloc[-1] - 1:+.2%}" if len(past) else "-"
+        rows.append(f"| {pair} | {last['price'] / last['entry_price'] - 1:+.2%} | {week} |")
     return rows
 
 

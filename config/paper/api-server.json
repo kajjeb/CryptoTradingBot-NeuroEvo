@@ -1,0 +1,10 @@
+{
+    "_comment": "Web API settings shared by the five paper bots. Loaded only by the running bots (scripts/paper.sh run), after config/paper/<bot>.json (which sets the port) and before user_data/paper/api.json (the random password, not in Git). Kept out of common.json because Freqtrade refuses an api_server block without port and password, and backtests load common.json without them. 127.0.0.1 = reachable from the Deck itself only.",
+    "api_server": {
+        "enabled": true,
+        "listen_ip_address": "127.0.0.1",
+        "verbosity": "error",
+        "enable_openapi": false,
+        "CORS_origins": []
+    }
+}

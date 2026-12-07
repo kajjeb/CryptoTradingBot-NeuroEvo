@@ -3,5 +3,5 @@
     "strategy": "NeuroEvoStrategy",
     "bot_name": "paper-neuroevo",
     "db_url": "sqlite:///user_data/paper/neuroevo.sqlite",
-    "api_server": {"listen_port": 8081}
+    "api_server": {"listen_port": 8091}
 }

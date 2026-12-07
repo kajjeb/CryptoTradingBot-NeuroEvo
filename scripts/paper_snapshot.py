@@ -13,7 +13,7 @@ import csv
 import sys
 from datetime import datetime, timezone
 
-from paper_common import BOTS, COINS, LABELS, SNAPSHOTS, api_get
+from paper_common import BOTS, COINS, LABELS, SNAPSHOTS, api_get, starting_money
 
 SNAP_FIELDS = ["time_utc", "bot", "equity", "start", "open_trades", "closed_trades"]
 COIN_FIELDS = ["time_utc", "pair", "entry_price", "price"]
@@ -21,9 +21,10 @@ COIN_FIELDS = ["time_utc", "pair", "entry_price", "price"]
 
 def read_bot(bot: str) -> dict:
     profit = api_get(bot, "profit")
-    balance = api_get(bot, "balance")
     status = api_get(bot, "status")
-    start = float(balance["starting_capital"])
+    # Not the API's "starting_capital": that is the wallet times tradable_balance_ratio
+    # (0.99), so it would hide the 1% kept as cash and overstate every change a little.
+    start = starting_money()
     return {
         "bot": bot,
         "equity": round(start + float(profit["profit_all_coin"]), 2),

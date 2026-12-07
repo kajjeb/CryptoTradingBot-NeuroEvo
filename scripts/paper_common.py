@@ -2,7 +2,7 @@
 paper_common.py - shared bits for paper_snapshot.py and paper_report.py.
 
 Talks to each bot's local web API (Freqtrade's "REST API": plain web addresses that
-answer with JSON, e.g. http://127.0.0.1:8081/api/v1/profit). Standard library only.
+answer with JSON, e.g. http://127.0.0.1:8091/api/v1/profit). Standard library only.
 
 Abbreviations:
     API   = Application Programming Interface: here, the bot's web addresses for programs
@@ -28,6 +28,12 @@ LABELS = {
     "sample": "Freqtrade stock sample strategy",
     "blend": "50/50 blend: basket + NeuroEvo",
 }
+
+
+def starting_money() -> float:
+    """Fake dollars each bot starts with (dry_run_wallet in config/paper/common.json)."""
+    cfg = json.loads((PROJECT / "config" / "paper" / "common.json").read_text())
+    return float(cfg["dry_run_wallet"])
 
 
 def bot_port(bot: str) -> int:

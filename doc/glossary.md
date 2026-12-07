@@ -8,7 +8,7 @@ Each code file also explains its own abbreviations at the top.
 | **4h candle** | One candle covering 4 hours, made by merging four 1h candles (`--candle-hours 4`). |
 | **alpha (timing skill)** | Strategy log return minus (time in market × buy & hold log return), per year. Always in cash = 0, always holding = 0, random trading < 0. Positive only if the net is in the coin during the better hours. The GA's score (`fitness.score`). |
 | **ANN** | Artificial Neural Network. Here a small 9-6-3 network: 9 inputs, 6 hidden neurons, 3 outputs. |
-| **API (web API, REST API)** | Application Programming Interface. Here: web addresses on each bot (e.g. `http://127.0.0.1:8081/api/v1/profit`) that answer with numbers in JSON. The report and later the Cardputer read the bots this way. |
+| **API (web API, REST API)** | Application Programming Interface. Here: web addresses on each bot (e.g. `http://127.0.0.1:8091/api/v1/profit`) that answer with numbers in JSON. The report and later the Cardputer read the bots this way. |
 | **argmax** | "Index of the biggest value". The output neuron with the highest value wins: 0 = BUY, 1 = HOLD, 2 = SELL. |
 | **backtest** | Replay old candles and pretend to trade them, to see how a strategy would have done. |
 | **basket (equal-weight)** | 1/9 of the money in each of the 9 coins. "Buy & hold basket" buys them all at the start and never sells; it is the market benchmark. |
@@ -50,7 +50,7 @@ Each code file also explains its own abbreviations at the top.
 | **paper trade** | Trading with fake money on live prices, to see how a strategy behaves for real without risk. Freqtrade calls it dry-run. |
 | **piece** | The score cuts every coin's history into 90-day pieces and wants the net to do well in all of them, not just on average. |
 | **pip** | Python's package installer. |
-| **port** | Number that tells apart several web services on one computer. Each paper bot has its own (8081 to 8085). |
+| **port** | Number that tells apart several web services on one computer. Each paper bot has its own (8091 to 8095; 8080 and 8081 are taken by Steam on the Deck). |
 | **ROI** | Return On Investment. Freqtrade's `minimal_roi` is a take-profit table; ours is switched off. |
 | **round trip** | One buy plus its sell. Freqtrade counts trades this way. |
 | **RSI** | Relative Strength Index, 0 to 100. Above 70 often called overbought, below 30 oversold. |

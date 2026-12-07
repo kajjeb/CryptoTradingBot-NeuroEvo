@@ -3,5 +3,5 @@
     "strategy": "BuyAndHoldStrategy",
     "bot_name": "paper-buyhold",
     "db_url": "sqlite:///user_data/paper/buyhold.sqlite",
-    "api_server": {"listen_port": 8082}
+    "api_server": {"listen_port": 8092}
 }

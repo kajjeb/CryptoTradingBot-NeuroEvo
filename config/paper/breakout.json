@@ -3,5 +3,5 @@
     "strategy": "BreakoutStrategy",
     "bot_name": "paper-breakout",
     "db_url": "sqlite:///user_data/paper/breakout.sqlite",
-    "api_server": {"listen_port": 8084}
+    "api_server": {"listen_port": 8094}
 }

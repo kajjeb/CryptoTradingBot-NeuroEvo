@@ -9,11 +9,11 @@ and a weekly report compares them.
 
 | Bot | Strategy file | Port | What it does | Why it is there |
 |---|---|---|---|---|
-| `neuroevo` | `NeuroEvoStrategy.py` | 8081 | The evolved 9-6-3 network with the current `trader_weights.json`, 8% stoploss | The thing we test. Its live behaviour goes on record even before it is good |
-| `buyhold` | `BuyAndHoldStrategy.py` | 8082 | Buys all 9 coins once (1/9 each), never sells | **Buy & hold per coin** (each trade) and the **equal-weight basket** (the whole bot) in one |
-| `trend50` | `TrendFollow50Strategy.py` | 8083 | Holds a coin while its daily close is above its 50-day average | The simplest rule with research support. If NeuroEvo can't beat this, evolution adds nothing |
-| `breakout` | `BreakoutStrategy.py` | 8084 | Holds a coin after new highs, voted over 10 to 160 day lookbacks, exits on a channel stop | The strongest published long/flat multi-coin rule ("Catching Crypto Trends", 2025); a hard benchmark |
-| `sample` | `sample_strategy.py` (Freqtrade's own) | 8085 | Freqtrade's stock example: RSI, Bollinger bands, TEMA | A "stock Freqtrade strategy", run unchanged |
+| `neuroevo` | `NeuroEvoStrategy.py` | 8091 | The evolved 9-6-3 network with the current `trader_weights.json`, 8% stoploss | The thing we test. Its live behaviour goes on record even before it is good |
+| `buyhold` | `BuyAndHoldStrategy.py` | 8092 | Buys all 9 coins once (1/9 each), never sells | **Buy & hold per coin** (each trade) and the **equal-weight basket** (the whole bot) in one |
+| `trend50` | `TrendFollow50Strategy.py` | 8093 | Holds a coin while its daily close is above its 50-day average | The simplest rule with research support. If NeuroEvo can't beat this, evolution adds nothing |
+| `breakout` | `BreakoutStrategy.py` | 8094 | Holds a coin after new highs, voted over 10 to 160 day lookbacks, exits on a channel stop | The strongest published long/flat multi-coin rule ("Catching Crypto Trends", 2025); a hard benchmark |
+| `sample` | `sample_strategy.py` (Freqtrade's own) | 8095 | Freqtrade's stock example: RSI, Bollinger bands, TEMA | A "stock Freqtrade strategy", run unchanged |
 | *blend* | (computed in the report) | | Half the basket, half NeuroEvo | A bot can be worth running as crash protection even if it doesn't beat buy & hold alone |
 
 All bots: Kraken USD prices, 1h candles, market orders, **0.8% fee per buy and per sell**
@@ -69,7 +69,8 @@ Where things are (all in `user_data/`, not in Git):
 | `logs/paper-<bot>.log` | Each bot's log |
 | `data/kraken/` | Kraken candles saved every week, for the backtest column |
 
-The web ports only listen on the Deck itself (127.0.0.1). Step 4 (Cardputer) will open
+The web ports only listen on the Deck itself (127.0.0.1). They start at 8091 because
+Steam already uses 8080 and 8081 on the Deck (8081 is its remote debugger in Developer Mode). Step 4 (Cardputer) will open
 one to the home network.
 
 ## Reading the weekly report
@@ -96,6 +97,10 @@ are broken (not trading, errors in the log) and for gaps that keep growing.
 - The breakout benchmark is simplified: the paper sizes positions by volatility and by how
   many lookbacks agree; ours is fully in or out. Lookbacks stop at 160 days.
 - The basket is bought once and never rebalanced.
+- Freqtrade backtests of the buy & hold bot sometimes show 8 trades instead of 9: at the
+  forced sale on the last candle, Freqtrade can drop one trade from its results (seen with
+  LINK on Binance data ending 2026-12-06; ending on 2026-06-01 all 9 show). The paper bot
+  itself holds all 9. If the report's backtest column for buy & hold looks off, this is why.
 - Five bots ask Kraken for prices; if the logs show "rate limit" warnings, Freqtrade retries
   by itself. Tell Claude if they keep appearing.
 - Monthly walk-forward re-evolution is not set up yet (the step 2 rework comes first).
