@@ -20,9 +20,10 @@ candles ──► features.py (9 inputs, scaled to -1..1)
 ## Folder layout
 | Path | What it is |
 |---|---|
-| `user_data/strategies/` | Freqtrade strategy (`NeuroEvoStrategy.py`) plus the files it needs at trading time: `features.py`, `neuro_engine.py`, and the evolved `trader_weights.json` / `.h` |
+| `user_data/strategies/` | Freqtrade strategies: benchmarks (`BuyAndHold`, `TrendFollow50`, `Breakout`) and `NeuroEvoStrategy.py` plus the files it needs at trading time: `features.py`, `neuro_engine.py`, and the evolved `trader_weights.json` / `.h` |
+| `scripts/` | Paper trade: `paper.sh` (install/start/stop/status/report), hourly snapshot, weekly report, `systemd/` service files |
 | `neuroevo/` | Offline tools: `evolve.py` (the GA), `fitness.py` (fast backtest and the score), `market_data.py` (loads coins, splits dates), `report.py` (results per coin, basket, crash, rally), `compare_with_freqtrade.py` |
-| `config/` | Freqtrade settings. `config.example.json` is the Kraken dry-run setup for 9 coins in USD; `history-binance.json` switches downloads and backtests to Binance's longer history; the other two are overlays for the comparison run |
+| `config/` | Freqtrade settings. `config.example.json` is the Kraken dry-run setup for 9 coins in USD; `history-binance.json` switches downloads and backtests to Binance's longer history; the other two are overlays for the comparison run; `paper/` holds the paper-trade settings, one file per bot |
 | `doc/` | Setup guide, glossary, results, and the original hand-down notes |
 
 ## Roadmap (step-by-step checklist)
@@ -44,9 +45,13 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Result: no net beats buy & hold out-of-sample yet; with real fees the GA learns to (almost) never trade
 - [ ] Next: slower inputs / 4h decisions, a cooldown after a stoploss, maker orders; or paper-trade the benchmarks first
 
-**Step 3: paper trade** (weeks, on the Deck)
-- [ ] Freqtrade `--dry-run` on Kraken prices, beside benchmarks: buy & hold per coin, equal-weight basket, a stock Freqtrade strategy
-- [ ] Weekly comparison report
+**Step 3: paper trade** (weeks, on the Deck), in progress: see [doc/step3-paper-trade.md](doc/step3-paper-trade.md)
+- [x] Five dry-run bots on Kraken prices, each with its own database and port: NeuroEvo (current weights), buy & hold (per coin + equal-weight basket), 50-day trend follower, breakout vote, Freqtrade's stock sample strategy (PR #PRNUM)
+- [x] Bots restart on their own after a reboot (systemd user services); hourly snapshots (PR #PRNUM)
+- [x] Weekly comparison report, with the 50/50 basket + NeuroEvo blend and the backtest-vs-paper gap (PR #PRNUM)
+- [ ] Tested on the Deck and started: first paper day
+- [ ] NeuroEvo protections (stoploss cooldown, daily loss limit): with the step 2 rework, in `NeuroEvoStrategy.py`
+- [ ] Swap in better NeuroEvo weights when step 2 finds them (restart the `neuroevo` bot)
 - [ ] Monthly walk-forward re-evolution
 - [ ] Review the paper trade before any real money
 
@@ -62,7 +67,7 @@ Full instructions for the Steam Deck are in [doc/steam-deck-setup.md](doc/steam-
 3. `python neuroevo/evolve.py user_data/data/binance` evolves one net on all coins and prints the report
 4. `python neuroevo/report.py user_data/data/binance` re-prints the report for the saved weights
 5. `freqtrade backtesting -c config/config.example.json -c config/history-binance.json -s NeuroEvoStrategy --fee 0.008 --timerange <test dates>`
-6. `freqtrade trade -c config/config.example.json --dry-run` and paper-trade for weeks before using real money
+6. `scripts/paper.sh install` then `scripts/paper.sh start`: paper-trade all bots for weeks before using real money ([doc/step3-paper-trade.md](doc/step3-paper-trade.md))
 
 Short names are explained in [doc/glossary.md](doc/glossary.md).
 

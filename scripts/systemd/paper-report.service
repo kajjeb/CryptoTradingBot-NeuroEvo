@@ -1,0 +1,7 @@
+# Write the weekly comparison report (scripts/paper_report.py).
+[Unit]
+Description=Paper trade: weekly comparison report
+
+[Service]
+Type=oneshot
+ExecStart="@DISTROBOX@" enter -T @BOX@ -- "@PROJECT@/scripts/paper.sh" report

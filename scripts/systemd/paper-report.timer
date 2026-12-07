@@ -1,0 +1,9 @@
+[Unit]
+Description=Paper trade: weekly report, Monday morning (Deck's local time)
+
+[Timer]
+OnCalendar=Mon *-*-* 08:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

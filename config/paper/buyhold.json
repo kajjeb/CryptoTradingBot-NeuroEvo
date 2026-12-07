@@ -1,0 +1,7 @@
+{
+    "_comment": "Benchmark: buy all 9 coins once, never sell. Gives buy & hold per coin AND the equal-weight basket.",
+    "strategy": "BuyAndHoldStrategy",
+    "bot_name": "paper-buyhold",
+    "db_url": "sqlite:///user_data/paper/buyhold.sqlite",
+    "api_server": {"listen_port": 8082}
+}

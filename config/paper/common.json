@@ -1,0 +1,33 @@
+{
+    "_comment": "Paper-trade settings shared by every bot. Loaded AFTER config/config.example.json and BEFORE the bot's own file (config/paper/<bot>.json). See doc/step3-paper-trade.md.",
+    "dry_run": true,
+    "dry_run_wallet": 10000,
+    "fee": 0.008,
+    "order_types": {
+        "entry": "market",
+        "exit": "market",
+        "stoploss": "market",
+        "stoploss_on_exchange": false
+    },
+    "entry_pricing": {
+        "price_side": "other",
+        "use_order_book": false,
+        "price_last_balance": 0.0
+    },
+    "exit_pricing": {
+        "price_side": "other",
+        "use_order_book": false
+    },
+    "unfilledtimeout": {
+        "entry": 10,
+        "exit": 10,
+        "unit": "minutes"
+    },
+    "api_server": {
+        "enabled": true,
+        "listen_ip_address": "127.0.0.1",
+        "verbosity": "error",
+        "enable_openapi": false,
+        "CORS_origins": []
+    }
+}
