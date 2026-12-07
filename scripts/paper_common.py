@@ -19,13 +19,14 @@ PROJECT = Path(__file__).resolve().parent.parent
 PAPER_DIR = PROJECT / "user_data" / "paper"
 SNAPSHOTS = PAPER_DIR / "snapshots.csv"   # one row per bot per hour
 COINS = PAPER_DIR / "coins.csv"           # one row per coin per hour (from the buyhold bot)
-BOTS = ["neuroevo", "buyhold", "trend50", "breakout", "sample"]
+BOTS = ["neuroevo", "buyhold", "trend50", "breakout", "sample", "neuroevo-slow"]
 LABELS = {
     "neuroevo": "NeuroEvo (evolved net)",
     "buyhold": "Buy & hold basket (9 coins, 1/9 each)",
     "trend50": "Trend follower (50-day average)",
     "breakout": "Breakout vote (10-160 days)",
     "sample": "Freqtrade stock sample strategy",
+    "neuroevo-slow": "NeuroEvo slow (daily vote of 15 nets)",
     "blend": "50/50 blend: basket + NeuroEvo",
 }
 

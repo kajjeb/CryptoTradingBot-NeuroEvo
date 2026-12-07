@@ -56,6 +56,7 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Tested on the Deck and started: first paper day 2026-12-07 (UTC). Fixes from the test: web ports 8091-8095 (Steam holds 8080/8081), no CoinGecko currency conversion (rate limit hung the bots' API), backtests of the paper configs work again (PR #3)
 - [ ] NeuroEvo protections (stoploss cooldown, daily loss limit): with the step 2 rework, in `NeuroEvoStrategy.py`
 - [ ] Swap in better NeuroEvo weights when step 2 finds them (restart the `neuroevo` bot)
+- [ ] Sixth bot `neuroevo-slow`: the slow-input daily vote (`NeuroEvoSlowStrategy.py`, limit orders, StoplossGuard), Freqtrade-checked, then started on the Deck
 - [ ] Monthly walk-forward re-evolution
 - [ ] Review the paper trade before any real money
 
