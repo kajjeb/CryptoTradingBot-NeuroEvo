@@ -12,6 +12,8 @@ signals are exactly the round 1 ones) and compares, per coin, on every 4-month t
                data known before the piece (research idea 17)
     volexit    the vote, but forced to cash while the coin's 30-day volatility is above the
                80th percentile of its own past 365 days (research idea A2; 80 fixed in advance)
+    minhold    voltarget, plus: after a buy stay in at least 7 days, after a SELL stay out at
+               least 7 days; the 8% stoploss still fires (research idea 32; 7 fixed in advance)
 
 Every variant is one more configuration tried: see doc/trial-log.md.
 
@@ -38,7 +40,8 @@ from features_slow import SLOW_FEATURE_NAMES  # noqa: E402
 from neuro_engine import Net, vote
 from walk_forward import STEP, basket_daily, deflated_sharpe, summarize
 
-VARIANTS = ("vote", "fraction", "voltarget", "volexit")
+VARIANTS = ("vote", "fraction", "voltarget", "volexit", "minhold")
+MIN_HOLD_DAYS = 7          # fixed before testing (research idea 32)
 
 
 def daily_returns(st, stake=None):
@@ -66,7 +69,7 @@ def main():
     ap.add_argument("--fee", type=float, default=KRAKEN_MAKER_FEE)
     ap.add_argument("--stoploss", type=float, default=STOPLOSS)
     ap.add_argument("--cooldown-hours", type=float, default=24)
-    ap.add_argument("--trials", type=int, default=44, help="trials so far, see doc/trial-log.md")
+    ap.add_argument("--trials", type=int, default=45, help="trials so far, see doc/trial-log.md")
     args = ap.parse_args()
     paths = []
     for p in map(Path, args.data):
@@ -86,6 +89,7 @@ def main():
     daily = {k: [] for k in VARIANTS + ("B&H",)}
     caps = {k: [] for k in VARIANTS}
     expo = {k: [] for k in VARIANTS}
+    trips = {k: 0 for k in VARIANTS}
     rows = []
     end = max(c.date.iloc[-1] for c in coins) + pd.Timedelta(days=1)
     for key in sorted(cache):
@@ -111,6 +115,13 @@ def main():
             acts[spike] = 2                                     # SELL: stay in cash
             ex = backtest(acts, w.o, w.h, w.l, w.c, fee, sl, w.hours, cd)
             per["volexit"].append((daily_returns(ex), ex["held"]))
+            mh = backtest(vote(net, champs, w.X), w.o, w.h, w.l, w.c, fee, sl, w.hours, cd,
+                          MIN_HOLD_DAYS * 24)
+            stake = trade_stake(mh, np.minimum(1.0, target / v))
+            per["minhold"].append((daily_returns(mh, stake), mh["held"] * stake))
+            for k, st in (("vote", base), ("voltarget", base), ("volexit", ex), ("minhold", mh)):
+                trips[k] += st["round_trips"]
+            trips["fraction"] += sum(x["round_trips"] for x in singles) / len(singles)
         bh = [w.c[-1] / w.c[0] - 1 for w in test]
         bh_daily = basket_daily([{"equity": w.c / w.c[0]} for w in test])
         daily["B&H"].append(bh_daily)
@@ -130,8 +141,9 @@ def main():
     for row in rows:
         print("| " + " | ".join(row) + " |")
     print("\n## Glued out-of-sample record\n")
-    print("| Variant | Return | Sharpe/yr | Max drawdown | Up-capture | Down-capture | Exposure | DSR |")
-    print("|---|---|---|---|---|---|---|---|")
+    print("| Variant | Return | Sharpe/yr | Max drawdown | Up-capture | Down-capture | Exposure | "
+          "Round trips | DSR |")
+    print("|---|---|---|---|---|---|---|---|---|")
     for k in VARIANTS + ("B&H",):
         r = np.concatenate(daily[k])
         _, ret, sh, dd = summarize(k, r)
@@ -139,10 +151,11 @@ def main():
             up = [(s, x) for s, x in caps[k] if x > 0]
             dn = [(s, x) for s, x in caps[k] if x <= 0]
             cap = (f"{sum(s for s, _ in up) / sum(x for _, x in up):.0%} | "
-                   f"{sum(s for s, _ in dn) / sum(x for _, x in dn):.0%} | {np.mean(expo[k]):.0%}")
+                   f"{sum(s for s, _ in dn) / sum(x for _, x in dn):.0%} | {np.mean(expo[k]):.0%} | "
+                   f"{trips[k]:.0f}")
             dsr = f"{deflated_sharpe(r, args.trials):.0%}"
         else:
-            cap, dsr = "100% | 100% | 100%", "-"
+            cap, dsr = "100% | 100% | 100% | 0", "-"
         print(f"| {k} | {ret:+.1%} | {sh:.2f} | {dd:.1%} | {cap} | {dsr} |")
 
 

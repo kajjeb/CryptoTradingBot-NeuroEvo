@@ -28,6 +28,7 @@ Walk-forward: test pieces of 4 months from 2024-04-01, expanding training window
 | 42 | 2026-12-07 | Stake = share of the 15 nets that are in (each net trades 1/15) | stake_variants.py `fraction` | doc/step2-walk-forward-results.md |
 | 43 | 2026-12-07 | Volatility-targeted stake, capped at the equal-weight stake | stake_variants.py `voltarget` | doc/step2-walk-forward-results.md |
 | 44 | 2026-12-07 | Forced to cash while 30-day volatility > 80th percentile of the past year (80 fixed in advance) | stake_variants.py `volexit` | doc/step2-walk-forward-results.md |
+| 45 | 2026-12-07 | Volatility-targeted stake + minimum hold of 7 days in and out (7 fixed in advance) | stake_variants.py `minhold` | doc/step2-walk-forward-results.md |
 
 Rule for new data: when data that was never used for any choice is added (older history,
 coins never trained on), report the deflated Sharpe on that new data on its own as well.
