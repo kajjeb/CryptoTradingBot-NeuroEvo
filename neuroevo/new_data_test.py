@@ -25,6 +25,8 @@ Variants, all fixed before this data was looked at:
               (in at a close above the previous 50 days' highest close, out below the previous
               20 days' lowest)
     mixedw    the same voters, the nets weighted 1/2 and each rule 1/4 (trial 48)
+    regime    mixed3 while Bitcoin is above its 200-day average, the 15-net vote alone
+              otherwise (trial 49)
 
 Usage (from the repository root; Part A evolves 11 x 15 nets, about 15 minutes):
     python neuroevo/new_data_test.py --archive user_data/data/binance-archive \
@@ -56,7 +58,7 @@ TRAIN = ["BTC", "ETH", "BNB", "XRP", "ADA", "LINK"]
 UNSEEN = ["LTC", "DOT", "ATOM", "DOGE", "TRX", "BCH", "XLM", "ETC"]
 DEAD = ["LUNA", "FTT"]
 CUT_AFTER = {"LUNA": "2022-05-13 00:00"}       # the file has the NEW LUNA after this
-VARIANTS = ("vote", "voltarget", "minhold", "gated", "sma50", "mixed3", "mixedw")
+VARIANTS = ("vote", "voltarget", "minhold", "gated", "sma50", "mixed3", "mixedw", "regime")
 MIXED_WEIGHTS = {"mixed3": (1 / 3, 1 / 3, 1 / 3), "mixedw": (1 / 2, 1 / 4, 1 / 4)}  # nets, sma50, breakout
 MIN_DAYS = 30                                  # a coin needs this many days in a window
 
@@ -111,7 +113,7 @@ def efficiency_gate(close: pd.Series) -> pd.Series:
     return er >= er.rolling(365, min_periods=180).median()
 
 
-def run_coin(net, champs, w, target, vol, gate, sma_up, fee, bo=None):
+def run_coin(net, champs, w, target, vol, gate, sma_up, fee, bo=None, btc_up=None):
     """{variant: (daily returns, stake-weighted held, entry candle indexes)} for one coin window."""
     sl, cd = STOPLOSS, 24
     acts = vote(net, champs, w.X)
@@ -142,6 +144,10 @@ def run_coin(net, champs, w, target, vol, gate, sma_up, fee, bo=None):
     for k, wts in MIXED_WEIGHTS.items():
         mx = backtest(mixed_actions(acts, sma_in, bo_in, wts), w.o, w.h, w.l, w.c, fee, sl, w.hours, cd)
         out[k] = (daily_returns(mx), mx["held"], entries(mx["held"]))
+    up = btc_up.reindex(w.date).fillna(False).to_numpy(bool)
+    rg = np.where(up, mixed_actions(acts, sma_in, bo_in, MIXED_WEIGHTS["mixed3"]), acts)
+    rt = backtest(rg, w.o, w.h, w.l, w.c, fee, sl, w.hours, cd)
+    out["regime"] = (daily_returns(rt), rt["held"], entries(rt["held"]))
     return out
 
 
@@ -224,6 +230,8 @@ def main():
     sma_up = {k: (lambda s: s > s.rolling(50).mean())(df.set_index("date")["close"])
               for k, df in daily.items()}
     bo = {k: breakout_state(df.set_index("date")["close"]) for k, df in daily.items()}
+    bc = btc.set_index("date")["close"]
+    btc_up = bc > bc.rolling(200).mean()
     b_close = btc.set_index("date")["close"]
     b90 = b_close / b_close.shift(90) - 1
     regime = pd.Series(np.where(b90 > 0.2, "bull", np.where(b90 < -0.2, "bear", "sideways")),
@@ -241,7 +249,7 @@ def main():
             w = coins[n].window(a, b)
             if len(w.c) < MIN_DAYS:
                 continue
-            per[n] = run_coin(net, champs, w, target, vol[n], gate[n], sma_up[n], args.fee, bo[n])
+            per[n] = run_coin(net, champs, w, target, vol[n], gate[n], sma_up[n], args.fee, bo[n], btc_up)
             px[n] = (w.date, w.c)
         return per, px
 
@@ -269,6 +277,11 @@ def main():
             pieces[name].append((a, b, per, px))
         a = b
 
+    for name, (a0, b0) in (("2019-04 → 2022-12", ("2019-04-01", "2022-12-01")),
+                           ("2024-04 → 2026-12", ("2024-04-01", "2026-12-07"))):
+        m = btc_up[(btc_up.index >= a0) & (btc_up.index < b0)]
+        print(f"BTC above its 200-day average {m.mean():.0%} of days in {name}, "
+              f"{int((m != m.shift()).sum() - 1)} switches")
     print("## Part A: 2019-04 → 2022-12, re-evolved on the 6 old coins every 4 months")
     report("A1. The 6 coins it trained on (new years)", pieces["trained"], regime)
     report("A2. 8 coins it never trained on", pieces["unseen"], regime)
