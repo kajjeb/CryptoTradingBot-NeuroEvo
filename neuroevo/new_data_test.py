@@ -66,6 +66,9 @@ DEAD = ["LUNA", "FTT"]
 CUT_AFTER = {"LUNA": "2022-05-13 00:00"}       # the file has the NEW LUNA after this
 VARIANTS = ("vote", "voltarget", "minhold", "gated", "sma50", "mixed3", "mixedw", "regime",
             "reentry20", "mixed4")
+# Round 9 (trials 52-53): the re-entry rule on sma50, and other re-entry lookbacks (days).
+ROUND9 = ("vote", "sma50", "reentry20", "sma50re20", "re10", "re15", "re30", "re50")
+REENTRY_LOOKBACKS = (10, 15, 20, 30, 50)
 MIXED_WEIGHTS = {"mixed3": (1 / 3, 1 / 3, 1 / 3), "mixedw": (1 / 2, 1 / 4, 1 / 4)}  # nets, sma50, breakout
 MIN_DAYS = 30                                  # a coin needs this many days in a window
 
@@ -121,7 +124,7 @@ def efficiency_gate(close: pd.Series) -> pd.Series:
 
 
 def run_coin(net, champs, w, target, vol, gate, sma_up, fee, bo=None, btc_up=None,
-             hi20=None, acts3=None):
+             hi=None, acts3=None):
     """{variant: (daily returns, stake-weighted held, entry candle indexes)} for one coin window."""
     sl, cd = STOPLOSS, 24
     acts = vote(net, champs, w.X)
@@ -156,9 +159,13 @@ def run_coin(net, champs, w, target, vol, gate, sma_up, fee, bo=None, btc_up=Non
     rg = np.where(up, mixed_actions(acts, sma_in, bo_in, MIXED_WEIGHTS["mixed3"]), acts)
     rt = backtest(rg, w.o, w.h, w.l, w.c, fee, sl, w.hours, cd)
     out["regime"] = (daily_returns(rt), rt["held"], entries(rt["held"]))
-    ok = hi20.reindex(w.date).fillna(False).to_numpy(bool)
-    re = backtest(acts, w.o, w.h, w.l, w.c, fee, sl, w.hours, cd, reentry_ok=ok)
-    out["reentry20"] = (daily_returns(re), re["held"], entries(re["held"]))
+    for L, h in hi.items():
+        ok = h.reindex(w.date).fillna(False).to_numpy(bool)
+        re = backtest(acts, w.o, w.h, w.l, w.c, fee, sl, w.hours, cd, reentry_ok=ok)
+        out["reentry20" if L == 20 else f"re{L}"] = (daily_returns(re), re["held"], entries(re["held"]))
+    ok = hi[20].reindex(w.date).fillna(False).to_numpy(bool)
+    sr = backtest(rule, w.o, w.h, w.l, w.c, fee, sl, w.hours, cd, reentry_ok=ok)
+    out["sma50re20"] = (daily_returns(sr), sr["held"], entries(sr["held"]))
     if acts3 is None:     # x3 family not available yet (too little history): the 3 others, 2 of 3
         m4 = mixed_actions(acts, sma_in, bo_in, MIXED_WEIGHTS["mixed3"])
     else:
@@ -227,6 +234,7 @@ def report(title, pieces, regime, trials_note=True):
               f"{reg[k]['e']} | {alpha:+.0%} | {deflated_sharpe(r, 1):.0%} |")
     print("\n50/50 blend of the vote and sma50, rebalanced monthly (research idea 39):\n")
     print(blend_table(blend_pieces))
+    return {k: np.concatenate(v) for k, v in glued.items()}
 
 
 def main():
@@ -239,7 +247,12 @@ def main():
     ap.add_argument("--seeds", type=int, default=15)
     ap.add_argument("--seed", type=int, default=100)
     ap.add_argument("--fee", type=float, default=KRAKEN_MAKER_FEE)
+    ap.add_argument("--trials", type=int, default=53, help="trial count for the deflated Sharpe")
+    ap.add_argument("--round9", action="store_true", help="report the round 9 variants (trials 52-53)")
     args = ap.parse_args()
+    if args.round9:
+        global VARIANTS
+        VARIANTS = ROUND9
 
     daily = load_daily(Path(args.archive), Path(args.current))
     btc = daily["BTC"]
@@ -249,8 +262,8 @@ def main():
     sma_up = {k: (lambda s: s > s.rolling(50).mean())(df.set_index("date")["close"])
               for k, df in daily.items()}
     bo = {k: breakout_state(df.set_index("date")["close"]) for k, df in daily.items()}
-    hi20 = {k: (lambda c: c > c.shift(1).rolling(20).max())(df.set_index("date")["close"])
-            for k, df in daily.items()}
+    hi = {k: {L: (lambda c: c > c.shift(1).rolling(L).max())(df.set_index("date")["close"])
+              for L in REENTRY_LOOKBACKS} for k, df in daily.items()}
     coins3 = {k: make_coin(f"{k}/USDT", df, 24, "slow3", btc) for k, df in daily.items()}
     bc = btc.set_index("date")["close"]
     btc_up = bc > bc.rolling(200).mean()
@@ -304,7 +317,7 @@ def main():
                 d[0] += int((stance(vote(net, champs, w.X)) != stance(acts3))[lab].sum())
                 d[1] += int(lab.sum())
             per[n] = run_coin(net, champs, w, target, vol[n], gate[n], sma_up[n], args.fee, bo[n], btc_up,
-                              hi20[n], acts3)
+                              hi[n], acts3)
             px[n] = (w.date, w.c)
         return per, px
 
@@ -342,12 +355,14 @@ def main():
     report("A1. The 6 coins it trained on (new years)", pieces["trained"], regime)
     report("A2. 8 coins it never trained on", pieces["unseen"], regime)
     report("A3. Dead coins: LUNA and FTT", pieces["dead"], regime)
-    print("\nDead coins, piece by piece:\n\n| Coin | Test piece | B&H | vote | minhold | gated | sma50 | mixed3 |"
-          "\n|---|---|---|---|---|---|---|---|")
+    dead_cols = [k for k in ("vote", "minhold", "gated", "sma50", "mixed3", "reentry20", "sma50re20")
+                 if k in VARIANTS]
+    print("\nDead coins, piece by piece:\n\n| Coin | Test piece | B&H | " + " | ".join(dead_cols) + " |"
+          "\n|---|---|---|" + "---|" * len(dead_cols))
     for a, b, per, px in pieces["dead"]:
         for c in per:
             cl = px[c][1]
-            vals = [f"{np.prod(1 + per[c][k][0]) - 1:+.1%}" for k in ("vote", "minhold", "gated", "sma50", "mixed3")]
+            vals = [f"{np.prod(1 + per[c][k][0]) - 1:+.1%}" for k in dead_cols]
             print(f"| {c} | {a:%Y-%m-%d} → {b:%Y-%m-%d} | {cl[-1] / cl[0] - 1:+.1%} | " + " | ".join(vals) + " |")
 
     # Part B: the round 1 walk-forward nets on unseen coins
@@ -372,9 +387,18 @@ def main():
         per, px = evaluate(a, b, champs, nine, nine, evolve_x3("C" + key, a, nine, cache_x3))
         pc.append((a, b, per, px))
     print("\n## Part C: round 1 walk-forward nets on our 9 coins (the data every choice was made on)")
-    report("C. Our 9 coins, 2024-04 → 2026-12", pc, regime)
+    gc = report("C. Our 9 coins, 2024-04 → 2026-12", pc, regime)
     print("\n## Part B: round 1 walk-forward nets (trained on our 9 coins) on 8 unseen coins + FTT")
-    report("B. Unseen coins, 2024-04 → 2026-10", pb, regime)
+    gb = report("B. Unseen coins, 2024-04 → 2026-10", pb, regime)
+    # Deflated Sharpe at the trial count so far, on C and B together: both start 2024-04-01, so
+    # day t is the same date in both; average the two baskets day by day over their common days.
+    print(f"\nDeflated Sharpe at {args.trials} trials (C, B, and C+B averaged day by day):\n")
+    print("| Variant | DSR C | DSR B | DSR C+B | PSR C+B |\n|---|---|---|---|---|")
+    for k in VARIANTS:
+        n = min(len(gc[k]), len(gb[k]))
+        cb = (gc[k][:n] + gb[k][:n]) / 2
+        print(f"| {k} | {deflated_sharpe(gc[k], args.trials):.0%} | {deflated_sharpe(gb[k], args.trials):.0%} | "
+              f"{deflated_sharpe(cb, args.trials):.0%} | {deflated_sharpe(cb, 1):.0%} |")
     for k, (x, n) in disagree.items():
         print(f"\nx3 nets vs daily nets, sideways days {'2024-26' if k == 'True' else '2019-22'}: "
               f"disagree on {x / max(n, 1):.0%} of {n} coin-days")

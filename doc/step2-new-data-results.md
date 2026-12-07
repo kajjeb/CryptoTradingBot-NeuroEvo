@@ -191,3 +191,31 @@ whole record (round 4's bar), so its gain is timing, not just less time in the m
 still beats 80% of them in only 3 of the 8 pieces. By regime it cuts the sideways loss from
 -20% to -13% a year and the bear-day loss from -19% to -3%, with fewer entries (89 vs 163 in
 sideways days).
+
+## Round 9 (trials 52-53): nets or filter? plateau or peak? deflated Sharpe
+
+Run: `python neuroevo/new_data_test.py ... --round9` (same caches, nothing re-evolved).
+
+| Set | B&H | vote | sma50 | reentry20 | sma50re20 | re10 | re15 | re30 | re50 |
+|---|---|---|---|---|---|---|---|---|---|
+| A1 6 trained coins 2019-22 | +732.5% | +453.7% | +830.2% | +605.8% | +845.4% | +630.8% | +603.4% | +672.7% | +677.1% |
+| A2 8 unseen coins 2019-22 | +573.3% | +370.8% | +530.6% | +309.1% | +496.5% | +450.8% | +333.1% | +297.6% | +290.2% |
+| A3 LUNA + FTT | -49.4% | +760.7% | +1023.2% | +474.3% | +589.8% | +704.3% | +671.2% | +563.2% | +604.8% |
+| C our 9 coins 2024-26 | -39.2% | +25.7% | +16.1% | +56.0% | +56.9% | +56.8% | +47.6% | +39.4% | +33.8% |
+| B unseen + FTT 2024-26 | -49.5% | +17.0% | -46.4% | +47.3% | -8.1% | +50.9% | +48.1% | +39.9% | +34.6% |
+
+- **Nets or filter (trial 52):** both. The 20-day-high re-entry rule also lifts sma50 (C +16% to
+  +57%, B -46% to -8%), so the filter is a real part of the gain. But on unseen coins in the
+  2024-26 bear the net version is +47% and the sma50 version -8%: the nets are what keep it out
+  of falling coins. sma50 + filter is better in the 2019-22 bull, as sma50 always is. Not adopted.
+- **Plateau (trial 53):** every lookback 10-50 days beats the plain vote on sideways alpha in C
+  and B (C -17/-17/-18/-11% and B -13/-17/-16/-14% vs -21% / -24%), and on return and worst piece.
+  Longer lookbacks trade less, lose less in the worst piece and give up more of the rebounds.
+  20 sits in the middle of a plateau, not on a peak.
+- **Deflated Sharpe at 53 trials** (C and B baskets averaged day by day): reentry20 13%
+  (vote 5%, sma50 1%); without a luck penalty (PSR) 90%. Better than anything before, still far
+  from the 95% that would prove timing skill: 2.7 years of daily data cannot separate this from
+  luck after 53 tries. It is a better risk filter, not proven skill.
+- **Cost (A3):** re-entry only after a new high gives up the first leg of every rebound, which is
+  why it trails the plain vote on LUNA/FTT's 2021 run (+474% vs +761%) while still avoiding both
+  collapses.
