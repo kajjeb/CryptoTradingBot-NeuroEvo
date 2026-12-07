@@ -7,16 +7,18 @@ disagree a lot, the GA is optimising the wrong thing, so we check them side by s
 
 Usage (from the repository root, after a Freqtrade backtest of ONE pair):
     freqtrade backtesting -c config/config.example.json -c config/history-binance.json -c config/compare-single-pair.json \
-        -c config/no-stoploss.json -s NeuroEvoStrategy --fee 0.001 \
+        -c config/no-stoploss.json -s NeuroEvoStrategy --fee 0.008 \
         -p BTC/USDT --timerange 20251016-
-    python neuroevo/compare_with_freqtrade.py --pair BTC/USDT --timerange 20251016-
+    python neuroevo/compare_with_freqtrade.py --pair BTC/USDT --timerange 20251016- --stoploss 0
+
+Leave out no-stoploss.json and --stoploss 0 to compare WITH the 8% stoploss: fitness.py
+now models it too, so both columns should agree in that case as well.
 
 It prints both results and how many entry times are the same in both.
 
 Abbreviations used below:
     FT       = Freqtrade
     GA       = Genetic Algorithm
-    lr       = log returns, log(close[t] / close[t-1])
     X        = feature matrix (one row per candle, 9 network inputs per row)
     UTC      = Coordinated Universal Time (all exchange timestamps use it)
     DD       = drawdown, the drop from a previous peak
@@ -33,7 +35,7 @@ STRATEGY_DIR = REPO_ROOT / "user_data" / "strategies"
 sys.path.insert(0, str(STRATEGY_DIR))
 
 from features import compute_features  # noqa: E402  (import after the path fix above)
-from fitness import BUY, SELL, backtest, positions_from_actions  # noqa: E402
+from fitness import KRAKEN_TAKER_FEE, STOPLOSS, _simulate, backtest  # noqa: E402
 from neuro_engine import load_weights  # noqa: E402
 
 
@@ -62,7 +64,8 @@ def main():
     ap.add_argument("--exchange", default="binance")
     ap.add_argument("--timeframe", default="1h")
     ap.add_argument("--timerange", required=True, help="same value you gave Freqtrade")
-    ap.add_argument("--fee", type=float, default=0.001)
+    ap.add_argument("--fee", type=float, default=KRAKEN_TAKER_FEE)
+    ap.add_argument("--stoploss", type=float, default=STOPLOSS, help="0 = off (with no-stoploss.json)")
     ap.add_argument("--weights", default=str(STRATEGY_DIR / "trader_weights.json"))
     ap.add_argument("--results", default=str(REPO_ROOT / "user_data" / "backtest_results"))
     ap.add_argument("--strategy", default="NeuroEvoStrategy")
@@ -78,7 +81,6 @@ def main():
     X = feats.fillna(0).to_numpy()
     actions = net.act(genome, X)
     actions[feats.isna().any(axis=1).to_numpy()] = 1     # HOLD during warm-up, like the strategy
-    lr = np.log(df["close"]).diff().fillna(0).to_numpy()
 
     start, end = parse_timerange(args.timerange)
     keep = np.ones(len(df), dtype=bool)
@@ -86,13 +88,17 @@ def main():
         keep &= (df["date"] >= start).to_numpy()
     if end is not None:
         keep &= (df["date"] < end).to_numpy()
-    ours = backtest(actions[keep], lr[keep], args.fee)
+    d = df[keep].reset_index(drop=True)
+    ohlc = [d[k].to_numpy(float) for k in ("open", "high", "low", "close")]
+    ours = backtest(actions[keep], *ohlc, args.fee, args.stoploss)
 
-    # Entry times in fitness.py: the candle where "held" switches from 0 to 1.
-    pos = positions_from_actions(actions[keep])
-    held = np.concatenate([[0.0], pos[:-1]])
-    entries_idx = np.where(np.diff(np.concatenate([[0.0], held])) > 0)[0]
-    our_entries = set(df["date"][keep].iloc[entries_idx])
+    # Entry times in fitness.py: the first held candle of each trade, whose open is where
+    # Freqtrade logs its entry. (A re-entry right after a stoploss exit keeps held at 1, so
+    # it is missing from this set; the round-trip count below still includes it.)
+    sl = args.stoploss if args.stoploss > 0 else 1.0
+    _, held, _, _ = _simulate(actions[keep].astype(np.int64), *ohlc, np.log1p(-args.fee), sl)
+    starts = np.where(np.diff(np.concatenate([[0.0], held])) > 0)[0]
+    our_entries = set(d["date"].iloc[starts])
 
     # 2) Freqtrade's result -------------------------------------------------------
     ft, ft_trades = load_freqtrade_result(Path(args.results), args.strategy, args.pair)
@@ -105,15 +111,15 @@ def main():
     print(f"{'total return':28s}{ours['total_return']:>+14.1%}{ft['profit_total']:>+14.1%}")
     print(f"{'buy & hold (market change)':28s}{ours['buy_hold']:>+14.1%}{ft['market_change']:>+14.1%}")
     print(f"{'max drawdown':28s}{ours['max_drawdown']:>14.1%}{ft['max_drawdown_account']:>14.1%}")
-    print(f"{'round-trip trades':28s}{len(our_entries):>14d}{ft['total_trades']:>14d}")
+    print(f"{'round-trip trades':28s}{ours['round_trips']:>14d}{ft['total_trades']:>14d}")
+    print(f"{'stoploss exits':28s}{ours['stop_exits']:>14d}"
+          f"{int((ft_trades['exit_reason'] == 'stop_loss').sum()):>14d}")
     print(f"{'time in market':28s}{ours['time_in_market']:>14.0%}"
           f"{ft_trades['trade_duration'].sum() * 60 / max(keep.sum() * 3600, 1):>14.0%}")
     same = len(our_entries & ft_entries)
     print(f"\nentry times found in both: {same} of {len(our_entries)} (fitness.py) "
           f"/ {len(ft_entries)} (Freqtrade)")
     print(f"Freqtrade exit reasons: {exit_reasons}")
-    print("\nNote: fitness.py counts each buy and each sell as one 'trade' (n_trades = "
-          f"{ours['n_trades']}); the table shows round trips (buy + sell) for both.")
 
 
 if __name__ == "__main__":

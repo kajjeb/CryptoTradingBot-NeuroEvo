@@ -70,10 +70,12 @@ No API key is needed for downloading or backtesting: prices are public.
 ## 5. Evolve a network on real data
 
 ```bash
-python neuroevo/evolve.py user_data/data/binance/BTC_USDT-1h.feather --generations 80
+pip install numba        # optional: makes the backtest loop ~100x faster (BSD license)
+python neuroevo/evolve.py user_data/data/binance
 ```
 
-It prints the dates of the train / validate / test splits and writes
+It evolves one network on all coins in the folder, prints the dates of the train / validate /
+test splits and a report (each coin, the basket, a crash and a rally), and writes
 `user_data/strategies/trader_weights.json` (for Freqtrade) and `trader_weights.h` (for the ESP32).
 
 ## 6. Check the result with Freqtrade's own backtester
@@ -81,18 +83,20 @@ It prints the dates of the train / validate / test splits and writes
 Normal run (all 9 coins, 8% stoploss active):
 
 ```bash
-freqtrade backtesting -c config/config.example.json -c config/history-binance.json -s NeuroEvoStrategy --fee 0.001 \
+freqtrade backtesting -c config/config.example.json -c config/history-binance.json -s NeuroEvoStrategy --fee 0.008 \
     --timerange <test dates printed by evolve.py>
 ```
 
-Comparison run (one coin, same rules as `fitness.py`, then the side-by-side table):
+Comparison run (one coin, all the money in each trade like `fitness.py`, then the side-by-side table):
 
 ```bash
 freqtrade backtesting -c config/config.example.json -c config/history-binance.json -c config/compare-single-pair.json \
-    -c config/no-stoploss.json -s NeuroEvoStrategy --fee 0.001 \
-    -p BTC/USDT --timerange <test dates>
+    -s NeuroEvoStrategy --fee 0.008 -p BTC/USDT --timerange <test dates>
 python neuroevo/compare_with_freqtrade.py --pair BTC/USDT --timerange <test dates>
 ```
+
+To compare without the stoploss, add `-c config/no-stoploss.json` to Freqtrade and `--stoploss 0`
+to the compare script.
 
 ## 7. Paper trading (later, step 3 of the plan)
 
@@ -100,6 +104,5 @@ python neuroevo/compare_with_freqtrade.py --pair BTC/USDT --timerange <test date
 freqtrade trade -c config/config.example.json --dry-run
 ```
 
-This one uses Kraken's live prices (no overlay). Not yet: the scoring function gets
-reworked first (step 2). Note that Kraken's fees for small accounts are higher than the
-0.1% per side we evolve with, so step 2 should use Kraken's real fee.
+This one uses Kraken's live prices (no overlay). Not yet: step 2 found no network worth
+paper trading (see [step2-results.md](step2-results.md)).
