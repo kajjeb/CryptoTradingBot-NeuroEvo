@@ -20,7 +20,7 @@
 #   pidfile   = file holding a running bot's process number, so it can be stopped cleanly
 set -euo pipefail
 
-BOTS=(neuroevo buyhold trend50 breakout sample neuroevo-slow)
+BOTS=(neuroevo buyhold trend50 breakout sample neuroevo-slow neuroevo-reentry)
 BOX=dev
 PROJECT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PAPER_DIR="$PROJECT/user_data/paper"

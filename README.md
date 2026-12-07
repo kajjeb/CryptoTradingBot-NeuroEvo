@@ -60,7 +60,8 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Mixed vote of different voters (15-net vote + 50-day rule + breakout rule, equal or weighted): best of all in the 2019-22 bull (+963.9%) but worse than the plain vote in 2024-26 and on unseen coins' worst pieces; fails its pre-registered bar (trials 47-48)
 - [x] Re-buy a coin only on a new 20-day high (trial 50): passes on all five data sets (fewer trades, lower drawdown everywhere, e.g. 2024-26 +56.0% vs +25.7%); regime switch and a 4th slower net voter fail (trials 49, 51)
 - [x] Check `NeuroEvoSlowReentryStrategy` in Freqtrade on the Deck (test +17.3% vs +13.2%, validate -1.2% vs -12.5%)
-- [ ] Decide on a 7th paper bot for the re-entry strategy (Karl's call)
+- [x] Seventh bot `neuroevo-reentry` added (port 8097, same orders and fee as `neuroevo-slow`; Karl's go 2026-12-07)
+- [ ] Start `neuroevo-reentry` on the Deck after merge
 
 **Step 3: paper trade** (weeks, on the Deck), in progress: see [doc/step3-paper-trade.md](doc/step3-paper-trade.md)
 - [x] Five dry-run bots on Kraken prices, each with its own database and port: NeuroEvo (current weights), buy & hold (per coin + equal-weight basket), 50-day trend follower, breakout vote, Freqtrade's stock sample strategy (PR #3)
