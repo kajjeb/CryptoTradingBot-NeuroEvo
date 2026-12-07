@@ -26,7 +26,8 @@ Abbreviations used below:
     kline    = Binance's word for a candle
     ms / us  = milliseconds / microseconds since 1970-01-01 (Unix time)
     LUNA     = old Terra token. Binance later renamed it LUNC and gave the LUNA name to a NEW
-               coin (from 2022-05-28), so the plan stops LUNA at 2022-05 to never mix the two
+               coin. The 2022-05 zip holds both: old LUNA until 2022-05-13 00:00, then nothing
+               for 18 days, then the new coin at ~$9 from 2022-05-31. CUT_AFTER drops the new one
 """
 import argparse
 import hashlib
@@ -41,6 +42,9 @@ import pandas as pd
 BASE = "https://data.binance.vision/data/spot/monthly/klines/{s}/1h/{s}-1h-{m}.zip"
 COLS = ["open_time", "open", "high", "low", "close", "volume", "close_time", "quote_volume",
         "trades", "taker_base", "taker_quote", "ignore"]
+
+# Last candle to keep, where a file mixes two different coins under one name.
+CUT_AFTER = {"LUNA": "2022-05-13 00:00"}
 
 # coin: (first month, last month). Our 9 coins already have 2022-12 onward.
 PLAN = {
@@ -110,6 +114,8 @@ def main():
             print(f"{coin}: nothing in the archive")
             continue
         df = pd.concat(parts).drop_duplicates("date").sort_values("date").reset_index(drop=True)
+        if coin in CUT_AFTER:
+            df = df[df["date"] <= pd.Timestamp(CUT_AFTER[coin], tz="UTC")].reset_index(drop=True)
         df.to_feather(out / f"{coin}_USDT-1h.feather")
         print(f"{coin}: {len(df)} candles, {df['date'].iloc[0]:%Y-%m-%d} → "
               f"{df['date'].iloc[-1]:%Y-%m-%d}, last close {df['close'].iloc[-1]:g}")

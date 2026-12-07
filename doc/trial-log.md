@@ -36,3 +36,10 @@ Report-only checks (no choice made, no trial): random timing and market regimes,
 
 Rule for new data: when data that was never used for any choice is added (older history,
 coins never trained on), report the deflated Sharpe on that new data on its own as well.
+
+## Run on new data (2026-12-07)
+
+`neuroevo/new_data_test.py` runs trials 41 (vote), 43 (voltarget), 45 (minhold) and the
+pre-registered 46 (gated) unchanged on data from Binance's archive that no choice above saw:
+2019-2022 re-evolved on the 6 coins that existed then, 8 never-trained coins, and the dead coins
+LUNA and FTT. Its probabilistic Sharpe (1 trial) is fair for that data only.
