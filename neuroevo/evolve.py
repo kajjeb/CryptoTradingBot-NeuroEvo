@@ -38,6 +38,32 @@ from report import full_report, summary_row
 TOPOLOGY = [len(FEATURE_NAMES), 6, 3]   # 9-6-3, same as the ESP32 NeuroEvo library
 
 
+
+def evolve_champion(net, train, validate, fee, stoploss, cooldown_hours, piece_days=90,
+                    combine="spread", pop=60, generations=80, seed=42, log=None) -> dict:
+    """Evolve on TRAIN; keep the generation champion that scores best on VALIDATE.
+    Also used by walk_forward.py, which calls it once per period and seed.
+    Returns {"g": genome, "val": validation score, "train": train score, "gen", "seconds"}."""
+    def fitness_on(period):
+        return lambda g: score([backtest(net.act(g, c.X), c.o, c.h, c.l, c.c, fee, stoploss,
+                                         c.hours, cooldown_hours)
+                                for c in period], piece_days, combine)
+
+    train_fit, val_fit = fitness_on(train), fitness_on(validate)
+    best = {"g": None, "val": -np.inf, "gen": -1}
+
+    def check_validation(gen, champion):
+        v = val_fit(champion)
+        if v > best["val"]:
+            best.update(g=champion.copy(), val=v, gen=gen)
+
+    t0 = time.time()
+    evolve(net, train_fit, GAConfig(pop_size=pop, generations=generations, seed=seed),
+           on_generation=check_validation, log=log)
+    best.update(train=train_fit(best["g"]), seconds=time.time() - t0)
+    return best
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("data", nargs="*", help="folder(s) of *-1h.feather files, or single files")
@@ -78,27 +104,12 @@ def main():
     print(f"genome size: {net.genome_size} floats, fee {args.fee:.2%}/side, stoploss "
           f"{args.stoploss:.0%}, cooldown {args.cooldown_hours:g} h, score '{args.combine}'")
 
-    def fitness_on(period):
-        return lambda g: score([backtest(net.act(g, c.X), c.o, c.h, c.l, c.c, args.fee,
-                                         args.stoploss, c.hours, args.cooldown_hours)
-                                for c in period], args.piece_days, args.combine)
-
-    train_fit, val_fit = fitness_on(train), fitness_on(validate)
-
     def evolve_one(seed):
-        """Evolve on TRAIN; keep the generation champion that scores best on VALIDATE."""
-        best = {"g": None, "val": -np.inf, "gen": -1}
-
-        def check_validation(gen, champion):
-            v = val_fit(champion)
-            if v > best["val"]:
-                best.update(g=champion.copy(), val=v, gen=gen)
-
-        t0 = time.time()
-        evolve(net, train_fit, GAConfig(pop_size=args.pop, generations=args.generations, seed=seed),
-               on_generation=check_validation, log=None if args.seeds > 1 else print)
-        print(f"seed {seed}: evolved in {time.time() - t0:.0f} s; picked generation {best['gen']} "
-              f"(train score {train_fit(best['g']):+.3f}, validation score {best['val']:+.3f})")
+        best = evolve_champion(net, train, validate, args.fee, args.stoploss, args.cooldown_hours,
+                               args.piece_days, args.combine, args.pop, args.generations, seed,
+                               log=None if args.seeds > 1 else print)
+        print(f"seed {seed}: evolved in {best['seconds']:.0f} s; picked generation {best['gen']} "
+              f"(train score {best['train']:+.3f}, validation score {best['val']:+.3f})")
         return best
 
     runs = [evolve_one(args.seed + k) for k in range(args.seeds)]

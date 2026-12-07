@@ -36,41 +36,50 @@ SLOW_FEATURE_NAMES = [
 ]
 WARMUP_DAYS = 200                    # the slowest input (sma200d) needs 200 days of history
 
+# Lookbacks in days. scale=3 gives a slower second family (tested as a 4th voter in
+# new_data_test.py, trial 51); the trading strategy always uses scale 1. The long average
+# stops at 400 days (not 600) so the archive has enough history to warm it up.
+_LOOKBACKS = {1: dict(r1=7, r2=30, ma1=50, ma2=200, slope=10, dd=90, vol=30, regime=90),
+              3: dict(r1=21, r2=90, ma1=150, ma2=400, slope=30, dd=270, vol=90, regime=270)}
+
 
 def _per_day(dates: pd.Series) -> int:
     hours = (dates.iloc[1] - dates.iloc[0]).total_seconds() / 3600
     return max(1, round(24 / hours))
 
 
-def _trend_parts(c: pd.Series, per_day: int) -> dict:
-    """Inputs that only need one coin's closes. Used for the coin itself and for BTC."""
+def _trend_parts(c: pd.Series, per_day: int, scale: int = 1) -> dict:
+    """Inputs that only need one coin's closes. Used for the coin itself and for BTC.
+    The column names keep the scale-1 lookbacks (ret_7d...) so the 9-input layout stays."""
+    L = _LOOKBACKS[scale]
     d = lambda days: int(days * per_day)                       # noqa: E731  days -> candles
     lc = np.log(c)
-    vol_d = lc.diff().rolling(d(30)).std() * np.sqrt(per_day)  # typical daily move
-    sma50 = c.rolling(d(50)).mean()
-    sma200 = c.rolling(d(200)).mean()
+    vol_d = lc.diff().rolling(d(L["vol"])).std() * np.sqrt(per_day)  # typical daily move
+    sma50 = c.rolling(d(L["ma1"])).mean()
+    sma200 = c.rolling(d(L["ma2"])).mean()
     return {
-        "ret_7d": lc.diff(d(7)) / (vol_d * np.sqrt(7) + 1e-9),
-        "ret_30d": lc.diff(d(30)) / (vol_d * np.sqrt(30) + 1e-9),
-        "dist_sma50d": np.log(c / sma50) / (vol_d * np.sqrt(25) + 1e-9),
-        "dist_sma200d": np.log(c / sma200) / (vol_d * np.sqrt(100) + 1e-9),
-        "sma50d_slope": np.log(sma50).diff(d(10)) / (vol_d * np.sqrt(10) + 1e-9),
-        "dd_90d": np.log(c / c.rolling(d(90)).max()) / (vol_d * np.sqrt(30) + 1e-9),
+        "ret_7d": lc.diff(d(L["r1"])) / (vol_d * np.sqrt(L["r1"]) + 1e-9),
+        "ret_30d": lc.diff(d(L["r2"])) / (vol_d * np.sqrt(L["r2"]) + 1e-9),
+        "dist_sma50d": np.log(c / sma50) / (vol_d * np.sqrt(L["ma1"] / 2) + 1e-9),
+        "dist_sma200d": np.log(c / sma200) / (vol_d * np.sqrt(L["ma2"] / 2) + 1e-9),
+        "sma50d_slope": np.log(sma50).diff(d(L["slope"])) / (vol_d * np.sqrt(L["slope"]) + 1e-9),
+        "dd_90d": np.log(c / c.rolling(d(L["dd"])).max()) / (vol_d * np.sqrt(L["dd"] / 3) + 1e-9),
         "vol_d": vol_d,
     }
 
 
-def compute_slow_features(df: pd.DataFrame, btc_close: pd.Series | None = None) -> pd.DataFrame:
+def compute_slow_features(df: pd.DataFrame, btc_close: pd.Series | None = None,
+                          scale: int = 1) -> pd.DataFrame:
     """df: columns date, open, high, low, close, volume (any candle length).
     btc_close: BTC closes on the same dates (same index as df). None = use the coin itself.
     Returns the 9 SLOW_FEATURE_NAMES columns; the first WARMUP_DAYS are NaN (not ready)."""
     per_day = _per_day(df["date"])
-    own = _trend_parts(df["close"], per_day)
-    btc = _trend_parts(btc_close if btc_close is not None else df["close"], per_day)
+    own = _trend_parts(df["close"], per_day, scale)
+    btc = _trend_parts(btc_close if btc_close is not None else df["close"], per_day, scale)
     f = pd.DataFrame(index=df.index)
     for k in SLOW_FEATURE_NAMES[:6]:
         f[k] = own[k]
-    f["vol_regime"] = np.log(own["vol_d"] / own["vol_d"].rolling(int(90 * per_day)).mean())
+    f["vol_regime"] = np.log(own["vol_d"] / own["vol_d"].rolling(int(_LOOKBACKS[scale]["regime"] * per_day)).mean())
     f["btc_dist_sma50d"] = btc["dist_sma50d"]
     f["btc_ret_30d"] = btc["ret_30d"]
     return np.tanh(f.clip(-5, 5) / 2)   # soft squash to (-1, 1)

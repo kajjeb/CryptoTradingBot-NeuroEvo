@@ -1,0 +1,33 @@
+{
+    "_comment": "The slow daily vote of 15 nets with the re-entry rule (NeuroEvoSlowReentryStrategy, same weights as neuroevo-slow): after a coin has been sold, it is bought again only on a daily close above its previous 20 days' highest close (trial 50, doc/step2-new-data-results.md). Same limit orders and 0.40% maker fee as neuroevo-slow, so the two differ only by the rule. timeframe is set here because config.example.json (1h) wins over the strategy otherwise.",
+    "strategy": "NeuroEvoSlowReentryStrategy",
+    "timeframe": "1d",
+    "bot_name": "paper-neuroevo-reentry",
+    "db_url": "sqlite:///user_data/paper/neuroevo-reentry.sqlite",
+    "api_server": {
+        "listen_port": 8097
+    },
+    "fee": 0.004,
+    "order_types": {
+        "entry": "limit",
+        "exit": "limit",
+        "stoploss": "market",
+        "stoploss_on_exchange": false
+    },
+    "entry_pricing": {
+        "price_side": "same",
+        "use_order_book": true,
+        "order_book_top": 1,
+        "price_last_balance": 0.0
+    },
+    "exit_pricing": {
+        "price_side": "same",
+        "use_order_book": true,
+        "order_book_top": 1
+    },
+    "unfilledtimeout": {
+        "entry": 360,
+        "exit": 360,
+        "unit": "minutes"
+    }
+}

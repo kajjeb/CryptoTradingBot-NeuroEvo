@@ -45,12 +45,18 @@ HOURS_PER_YEAR = 24 * 365
 
 
 @njit
-def _simulate(actions, o, h, l, c, fee_log, stoploss, cooldown):
+def _simulate(actions, o, h, l, c, fee_log, stoploss, cooldown, min_hold, reentry_ok):
     """Walk the candles one by one, like a small state machine (FLAT <-> LONG).
 
     cooldown = number of candles after a stoploss exit during which BUY is ignored, like
     Freqtrade's StoplossGuard protection. Without it the net can buy straight back in and
     the stoploss protects nothing.
+
+    min_hold = minimum number of candles to stay in after an entry, and in cash after a
+    SELL signal exit (0 = off). Stoploss exits ignore it (the cooldown applies to them).
+
+    reentry_ok[t] = False blocks a BUY at candle t once the coin has been exited at least once
+    (first entries are free); all True = off.
 
     Returns (strat, held, entries, stop_exits). strat[t] is the log return earned during candle t.
     fee_log is log(1 - fee): adding it to a log return removes the fee.
@@ -63,6 +69,8 @@ def _simulate(actions, o, h, l, c, fee_log, stoploss, cooldown):
     long_ = False
     stop_price = 0.0
     blocked_until = -1                    # no entries while t <= blocked_until
+    entry_t = -1                          # candle of the last entry
+    exited = False                        # any exit yet (for reentry_ok)
     for t in range(n):
         if long_:
             held[t] = 1.0
@@ -72,34 +80,45 @@ def _simulate(actions, o, h, l, c, fee_log, stoploss, cooldown):
                 exit_price = o[t] if o[t] < stop_price else stop_price
                 strat[t] = np.log(exit_price / c[t - 1]) + fee_log
                 long_ = False
+                exited = True
                 stop_exits += 1
                 blocked_until = t + cooldown
             else:
                 strat[t] = np.log(c[t] / c[t - 1])
         # Act on this candle's signal at its close. With cooldown 0, a BUY right after a
         # stoploss exit still counts: Freqtrade would re-enter at the next candle's open too.
-        if not long_ and actions[t] == BUY and t < n - 1 and t > blocked_until:
+        if (not long_ and actions[t] == BUY and t < n - 1 and t > blocked_until
+                and (reentry_ok[t] or not exited)):
             long_ = True
             entries += 1
+            entry_t = t
             stop_price = c[t] * (1.0 - stoploss)
             strat[t] += fee_log           # entry fee
-        elif long_ and actions[t] == SELL:
+        elif long_ and actions[t] == SELL and t - entry_t >= min_hold:
             long_ = False
+            exited = True
             strat[t] += fee_log           # exit fee
+            blocked_until = max(blocked_until, t + min_hold - 1)
     return strat, held, entries, stop_exits
 
 
 def backtest(actions, o, h, l, c, fee: float = KRAKEN_TAKER_FEE,
              stoploss: float = STOPLOSS, candle_hours: float = 1.0,
-             cooldown_hours: float = 0.0) -> dict:
+             cooldown_hours: float = 0.0, min_hold_hours: float = 0.0,
+             reentry_ok=None) -> dict:
     """Backtest one coin. Arrays are aligned candle by candle. stoploss=0 turns the stop off.
     candle_hours = length of one candle in hours (1 for 1h candles, 24 for daily).
-    cooldown_hours = no new buy for this long after a stoploss exit (0 = off)."""
+    cooldown_hours = no new buy for this long after a stoploss exit (0 = off).
+    min_hold_hours = stay in (after a buy) or out (after a SELL signal) at least this long.
+    reentry_ok = optional bool per candle: after the first exit, buy only where True."""
     a = np.asarray(actions, dtype=np.int64)
     o, h, l, c = (np.asarray(x, dtype=np.float64) for x in (o, h, l, c))
     sl = stoploss if stoploss > 0 else 1.0           # 100% stop = never triggers
     strat, held, entries, stop_exits = _simulate(a, o, h, l, c, np.log1p(-fee), sl,
-                                                 int(round(cooldown_hours / candle_hours)))
+                                                 int(round(cooldown_hours / candle_hours)),
+                                                 int(round(min_hold_hours / candle_hours)),
+                                                 np.ones(len(a), dtype=np.bool_) if reentry_ok is None
+                                                 else np.asarray(reentry_ok, dtype=np.bool_))
     equity = np.exp(np.cumsum(strat))
     peak = np.maximum.accumulate(equity)
     bh_log = float(np.log(c[-1] / c[0]))
@@ -118,6 +137,7 @@ def backtest(actions, o, h, l, c, fee: float = KRAKEN_TAKER_FEE,
         "time_in_market": exposure,
         "years": years,
         "equity": equity,
+        "held": held,                                 # 1.0 on candles in the coin, 0.0 in cash
         "strat": strat,                               # per-candle strategy log return
         "market": np.concatenate(([0.0], np.diff(np.log(c)))),   # per-candle coin log return
         "candle_hours": candle_hours,

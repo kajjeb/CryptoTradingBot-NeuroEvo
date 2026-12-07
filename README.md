@@ -48,6 +48,20 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Round 3: 9 slow inputs (week/month momentum, 50/200-day averages, 90-day drawdown, BTC trend), daily decisions ([doc/step2-round3-results.md](doc/step2-round3-results.md))
 - [x] Result: first out-of-sample skill after the 0.40% maker fee (15/15 seeds positive in validation, 14/15 in test; vote: +12% vs −37% buy & hold in test). One bear-market test period only
 - [x] Freqtrade strategy for the slow daily vote (`NeuroEvoSlowStrategy.py`): matches fitness.py trade for trade; Freqtrade 9-coin backtest +13.2% vs market −35.5% (test), −12.5% vs −33.4% (validate)
+- [x] Walk-forward: re-evolve the slow vote every 4 months from 2024-04 (8 test pieces, incl. two rallies), next to three simple trend rules ([doc/step2-walk-forward-results.md](doc/step2-walk-forward-results.md))
+- [x] Result: +25.7% vs buy & hold −39.2% over 2024-04 → 2026-12, beat buy & hold in 7 of 8 pieces; but the 50-day-average rule is close (+16.1%) and, allowing for ~40 configurations tried, the evidence is still weak (deflated Sharpe 6%)
+- [x] Stake rules on the same nets: volatility-targeted stake helps (+40.0%, Sharpe 0.60, drawdown 37% vs 43%), and a 7-day minimum hold on top helps again (+45.7%, Sharpe 0.66, drawdown 35%); stake-by-agreement and exit-on-volatility-spike don't. Trial count kept in [doc/trial-log.md](doc/trial-log.md)
+- [x] Random-timing and market-regime checks (`neuroevo/skill_checks.py`): most of the gain comes from being in cash a lot, not from timing (same trades on random dates: +29.9%, real +52.0%, real beats 84%); real timing shows in rallies, and sideways markets cost money
+- [x] `NeuroEvoSlowVolStrategy.py`: the slow vote with the volatility-targeted stake and the 7-day minimum hold; not a paper bot
+- [x] Freqtrade check of `NeuroEvoSlowVolStrategy` on the Deck: test +14.3% (plain vote +13.2%), validate −2.7% (plain −12.5%); 7-day hold works as designed
+- [x] Downloaded older history (2017 → 2022), 8 unseen coins and dead coins (LUNA, FTT) with `neuroevo/binance_archive.py`, and tested the frozen procedure on them ([doc/step2-new-data-results.md](doc/step2-new-data-results.md))
+- [x] Result: the plain vote is a real crash filter on unseen data (out of LUNA and FTT before most of their collapse; +17% on unseen coins in 2024-26 while they halved), but lags buy & hold and the 50-day rule in the 2019-22 bull years; the volatility stake and 7-day hold only help in falling markets; the efficiency-ratio gate (trial 46) fails
+- [x] 50/50 blend of the vote and the 50-day rule: lands between the two, not better than both (research idea 39)
+- [x] Mixed vote of different voters (15-net vote + 50-day rule + breakout rule, equal or weighted): best of all in the 2019-22 bull (+963.9%) but worse than the plain vote in 2024-26 and on unseen coins' worst pieces; fails its pre-registered bar (trials 47-48)
+- [x] Re-buy a coin only on a new 20-day high (trial 50): passes on all five data sets (fewer trades, lower drawdown everywhere, e.g. 2024-26 +56.0% vs +25.7%); regime switch and a 4th slower net voter fail (trials 49, 51)
+- [x] Check `NeuroEvoSlowReentryStrategy` in Freqtrade on the Deck (test +17.3% vs +13.2%, validate -1.2% vs -12.5%)
+- [x] Seventh bot `neuroevo-reentry` added (port 8097, same orders and fee as `neuroevo-slow`; Karl's go 2026-12-07)
+- [ ] Start `neuroevo-reentry` on the Deck after merge
 
 **Step 3: paper trade** (weeks, on the Deck), in progress: see [doc/step3-paper-trade.md](doc/step3-paper-trade.md)
 - [x] Five dry-run bots on Kraken prices, each with its own database and port: NeuroEvo (current weights), buy & hold (per coin + equal-weight basket), 50-day trend follower, breakout vote, Freqtrade's stock sample strategy (PR #3)
@@ -57,7 +71,7 @@ adds what it learned, so this section always shows where the project stands.
 - [ ] NeuroEvo protections (stoploss cooldown, daily loss limit): with the step 2 rework, in `NeuroEvoStrategy.py`
 - [ ] Swap in better NeuroEvo weights when step 2 finds them (restart the `neuroevo` bot)
 - [x] Sixth bot `neuroevo-slow` added (port 8096, limit orders, 0.40% fee)
-- [ ] Start `neuroevo-slow` on the Deck after merge (`git pull`, `scripts/paper.sh install`, `scripts/paper.sh start neuroevo-slow`)
+- [x] Start `neuroevo-slow` on the Deck after merge (started 2026-12-07)
 - [ ] Monthly walk-forward re-evolution
 - [ ] Review the paper trade before any real money
 
