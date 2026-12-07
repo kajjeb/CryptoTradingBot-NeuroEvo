@@ -45,7 +45,7 @@ from market_data import make_coin, read_candles
 from features_slow import SLOW_FEATURE_NAMES  # noqa: E402  (path set by market_data)
 from neuro_engine import Net, vote
 from stake_variants import MIN_HOLD_DAYS, daily_returns, trade_stake
-from walk_forward import STEP, basket_daily, deflated_sharpe, summarize
+from walk_forward import STEP, basket_daily, blend_table, deflated_sharpe, summarize
 
 TRAIN = ["BTC", "ETH", "BNB", "XRP", "ADA", "LINK"]
 UNSEEN = ["LTC", "DOT", "ATOM", "DOGE", "TRX", "BCH", "XLM", "ETC"]
@@ -114,6 +114,7 @@ def report(title, pieces, regime, trials_note=True):
     caps = {k: [] for k in VARIANTS}
     reg = {k: {"s": [], "b": [], "h": [], "e": 0} for k in VARIANTS}
     trips = {k: 0 for k in VARIANTS}
+    blend_pieces = []
     for a, b, per, px in pieces:
         if not per:
             continue
@@ -138,6 +139,10 @@ def report(title, pieces, regime, trials_note=True):
                 reg[k]["e"] += sum(1 for e in ent if e >= 0 and lab[e] == "sideways")
                 trips[k] += len(ent)
         print("| " + " | ".join(row) + " |")
+        n = len(bh)
+        dates = list(next(iter(px.values()))[0].iloc[:n])
+        blend_pieces.append((row[0], {"vote": glued["vote"][-1][:n], "sma50": glued["sma50"][-1][:n],
+                                      "B&H": bh}, dates))
     print("\n| Variant | Return | Sharpe/yr | Max drawdown | Up-capture | Down-capture | "
           "Round trips | Sideways entries | Sideways alpha/yr | PSR |")
     print("|---|---|---|---|---|---|---|---|---|---|")
@@ -155,6 +160,8 @@ def report(title, pieces, regime, trials_note=True):
         alpha = (s.mean() - h.mean() * bb.mean()) * 365 if len(s) else float("nan")
         print(f"| {k} | {ret:+.1%} | {sh:.2f} | {dd:.1%} | {upc:.0%} | {dnc:.0%} | {trips[k]} | "
               f"{reg[k]['e']} | {alpha:+.0%} | {deflated_sharpe(r, 1):.0%} |")
+    print("\n50/50 blend of the vote and sma50, rebalanced monthly (research idea 39):\n")
+    print(blend_table(blend_pieces))
 
 
 def main():

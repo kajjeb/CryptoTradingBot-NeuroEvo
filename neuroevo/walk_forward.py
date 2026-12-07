@@ -95,6 +95,38 @@ def deflated_sharpe(r, trials):
     return nd.cdf(z)
 
 
+def blend_monthly(r1, r2, dates):
+    """Daily returns of 50% in strategy 1 + 50% in strategy 2, set back to 50/50 at the start of
+    every month (research idea 39)."""
+    a = b = 0.5
+    out = np.zeros(len(r1))
+    month = None
+    for t, d in enumerate(dates):
+        if d.month != month:                 # rebalance before the first day of a month
+            a = b = (a + b) / 2
+            month = d.month
+        before = a + b
+        a, b = a * (1 + r1[t]), b * (1 + r2[t])
+        out[t] = (a + b) / before - 1
+    return out
+
+
+def blend_table(pieces, other="sma50"):
+    """pieces: [(label, {"vote": r, other: r, "B&H": r}, dates)]. Prints the blend check."""
+    rows = ["| Strategy | Return | Sharpe/yr | Max drawdown | Worst piece |", "|---|---|---|---|---|"]
+    series = {"vote": [], other: [], "blend 50/50": [], "B&H": []}
+    for _, rs, dates in pieces:
+        for k in ("vote", other, "B&H"):
+            series[k].append(rs[k])
+        series["blend 50/50"].append(blend_monthly(rs["vote"], rs[other], dates))
+    for k, parts in series.items():
+        r = np.concatenate(parts)
+        _, ret, sh, dd = summarize(k, r)
+        worst = min(np.prod(1 + p) - 1 for p in parts)
+        rows.append(f"| {k} | {ret:+.1%} | {sh:.2f} | {dd:.1%} | {worst:+.1%} |")
+    return "\n".join(rows)
+
+
 def summarize(name, r):
     eq = np.cumprod(1 + r)
     dd = float(np.max(1 - eq / np.maximum.accumulate(eq)))
@@ -133,6 +165,7 @@ def main():
     names = ("vote",) + RULES
     daily = {k: [] for k in names + ("B&H",)}
     rows, caps, agree = [], {k: [] for k in names}, {r: [] for r in RULES}
+    blend_pieces = []
     test_a = FIRST_TEST
     while test_a < end - pd.Timedelta(days=30):
         test_b, val_a = min(test_a + STEP, end), test_a - STEP
@@ -165,6 +198,9 @@ def main():
         for r in RULES:
             agree[r].append(np.mean([np.mean(v["held"] == s["held"]) for v, s in zip(vs, stats[r])]))
         rows.append(row)
+        n = len(bh_daily)
+        blend_pieces.append((row[0], {"vote": daily["vote"][-1][:n], "sma50": daily["sma50"][-1][:n],
+                                      "B&H": bh_daily}, list(test[0].date.iloc[:n])))
         print("done", row[0], flush=True)
         test_a = test_b
 
@@ -196,6 +232,8 @@ def main():
         print(f"| {k} | {ret:+.1%} | {sh:.2f} | {dd:.1%} | {capt} | {ag} |")
     print("\nUp/down-capture: summed over every coin and test piece where that coin's buy & hold "
           "rose / fell.")
+    print("\n## 50/50 blend of the vote and sma50, rebalanced monthly (research idea 39)\n")
+    print(blend_table(blend_pieces))
     r = np.concatenate(daily["vote"])
     print(f"\nDeflated Sharpe of the vote (assuming {args.trials} configurations were tried): "
           f"{deflated_sharpe(r, args.trials):.0%} chance its real Sharpe is above 0 "
