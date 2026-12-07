@@ -46,9 +46,9 @@ adds what it learned, so this section always shows where the project stands.
 - [ ] Next: slower inputs / 4h decisions, a cooldown after a stoploss, maker orders; or paper-trade the benchmarks first
 
 **Step 3: paper trade** (weeks, on the Deck), in progress: see [doc/step3-paper-trade.md](doc/step3-paper-trade.md)
-- [x] Five dry-run bots on Kraken prices, each with its own database and port: NeuroEvo (current weights), buy & hold (per coin + equal-weight basket), 50-day trend follower, breakout vote, Freqtrade's stock sample strategy (PR #PRNUM)
-- [x] Bots restart on their own after a reboot (systemd user services); hourly snapshots (PR #PRNUM)
-- [x] Weekly comparison report, with the 50/50 basket + NeuroEvo blend and the backtest-vs-paper gap (PR #PRNUM)
+- [x] Five dry-run bots on Kraken prices, each with its own database and port: NeuroEvo (current weights), buy & hold (per coin + equal-weight basket), 50-day trend follower, breakout vote, Freqtrade's stock sample strategy (PR #3)
+- [x] Bots restart on their own after a reboot (systemd user services); hourly snapshots (PR #3)
+- [x] Weekly comparison report, with the 50/50 basket + NeuroEvo blend and the backtest-vs-paper gap (PR #3)
 - [ ] Tested on the Deck and started: first paper day
 - [ ] NeuroEvo protections (stoploss cooldown, daily loss limit): with the step 2 rework, in `NeuroEvoStrategy.py`
 - [ ] Swap in better NeuroEvo weights when step 2 finds them (restart the `neuroevo` bot)
