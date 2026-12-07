@@ -29,7 +29,7 @@ Walk-forward: test pieces of 4 months from 2024-04-01, expanding training window
 | 43 | 2026-12-07 | Volatility-targeted stake, capped at the equal-weight stake | stake_variants.py `voltarget` | doc/step2-walk-forward-results.md |
 | 44 | 2026-12-07 | Forced to cash while 30-day volatility > 80th percentile of the past year (80 fixed in advance) | stake_variants.py `volexit` | doc/step2-walk-forward-results.md |
 | 45 | 2026-12-07 | Volatility-targeted stake + minimum hold of 7 days in and out (7 fixed in advance) | stake_variants.py `minhold` | doc/step2-walk-forward-results.md |
-| 46 | 2026-12-07 | PRE-REGISTERED, not run yet: `minhold` + new entries only when the coin's 30-day Kaufman efficiency ratio is at least its own 1-year median (exits and stops unchanged; 30 days and median fixed). Judged ONLY on new data (archive 2018-2022 pieces, unseen coins), side by side with ungated `minhold`. Pass: fewer sideways entries, sideways alpha closer to 0, bull up-capture >= 60%, overall net >= ungated | to write | waits for the archive data |
+| 46 | 2026-12-07 | PRE-REGISTERED, not run yet: `minhold` + new entries only when the coin's 30-day Kaufman efficiency ratio is at least its own 1-year median (exits and stops unchanged; 30 days and median fixed). Judged ONLY on new data (archive 2018-2022 pieces, unseen coins), side by side with ungated `minhold`. Pass: fewer sideways entries, sideways alpha closer to 0, bull up-capture >= 60%, overall net >= ungated | new_data_test.py `gated` | FAILED on new data (doc/step2-new-data-results.md): bull up-capture 22-31%, return below ungated in 2019-22 |
 
 Report-only checks (no choice made, no trial): random timing and market regimes,
 `neuroevo/skill_checks.py`, 2026-12-07.
@@ -43,3 +43,5 @@ coins never trained on), report the deflated Sharpe on that new data on its own 
 pre-registered 46 (gated) unchanged on data from Binance's archive that no choice above saw:
 2019-2022 re-evolved on the 6 coins that existed then, 8 never-trained coins, and the dead coins
 LUNA and FTT. Its probabilistic Sharpe (1 trial) is fair for that data only.
+
+Result: doc/step2-new-data-results.md.

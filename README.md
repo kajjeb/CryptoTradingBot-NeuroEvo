@@ -53,8 +53,9 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Stake rules on the same nets: volatility-targeted stake helps (+40.0%, Sharpe 0.60, drawdown 37% vs 43%), and a 7-day minimum hold on top helps again (+45.7%, Sharpe 0.66, drawdown 35%); stake-by-agreement and exit-on-volatility-spike don't. Trial count kept in [doc/trial-log.md](doc/trial-log.md)
 - [x] Random-timing and market-regime checks (`neuroevo/skill_checks.py`): most of the gain comes from being in cash a lot, not from timing (same trades on random dates: +29.9%, real +52.0%, real beats 84%); real timing shows in rallies, and sideways markets cost money
 - [x] `NeuroEvoSlowVolStrategy.py`: the slow vote with the volatility-targeted stake and the 7-day minimum hold; not a paper bot
-- [ ] Check `NeuroEvoSlowVolStrategy` against `stake_variants.py` in Freqtrade on the Deck
-- [ ] Download older history (2017 → 2022), unseen coins and dead coins (LUNA, FTT) on the Deck with `neuroevo/binance_archive.py`, and test the frozen procedure on them
+- [x] Freqtrade check of `NeuroEvoSlowVolStrategy` on the Deck: test +14.3% (plain vote +13.2%), validate −2.7% (plain −12.5%); 7-day hold works as designed
+- [x] Downloaded older history (2017 → 2022), 8 unseen coins and dead coins (LUNA, FTT) with `neuroevo/binance_archive.py`, and tested the frozen procedure on them ([doc/step2-new-data-results.md](doc/step2-new-data-results.md))
+- [x] Result: the plain vote is a real crash filter on unseen data (out of LUNA and FTT before most of their collapse; +17% on unseen coins in 2024-26 while they halved), but lags buy & hold and the 50-day rule in the 2019-22 bull years; the volatility stake and 7-day hold only help in falling markets; the efficiency-ratio gate (trial 46) fails
 
 **Step 3: paper trade** (weeks, on the Deck), in progress: see [doc/step3-paper-trade.md](doc/step3-paper-trade.md)
 - [x] Five dry-run bots on Kraken prices, each with its own database and port: NeuroEvo (current weights), buy & hold (per coin + equal-weight basket), 50-day trend follower, breakout vote, Freqtrade's stock sample strategy (PR #3)
