@@ -51,6 +51,7 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Walk-forward: re-evolve the slow vote every 4 months from 2024-04 (8 test pieces, incl. two rallies), next to three simple trend rules ([doc/step2-walk-forward-results.md](doc/step2-walk-forward-results.md))
 - [x] Result: +25.7% vs buy & hold −39.2% over 2024-04 → 2026-12, beat buy & hold in 7 of 8 pieces; but the 50-day-average rule is close (+16.1%) and, allowing for ~40 configurations tried, the evidence is still weak (deflated Sharpe 6%)
 - [x] Stake rules on the same nets: volatility-targeted stake helps (+40.0%, Sharpe 0.60, drawdown 37% vs 43%), and a 7-day minimum hold on top helps again (+45.7%, Sharpe 0.66, drawdown 35%); stake-by-agreement and exit-on-volatility-spike don't. Trial count kept in [doc/trial-log.md](doc/trial-log.md)
+- [x] Random-timing and market-regime checks (`neuroevo/skill_checks.py`): most of the gain comes from being in cash a lot, not from timing (same trades on random dates: +29.9%, real +52.0%, real beats 84%); real timing shows in rallies, and sideways markets cost money
 - [x] `NeuroEvoSlowVolStrategy.py`: the slow vote with the volatility-targeted stake and the 7-day minimum hold; not a paper bot
 - [ ] Check `NeuroEvoSlowVolStrategy` against `stake_variants.py` in Freqtrade on the Deck
 - [ ] Download older history (2017 → 2022), unseen coins and dead coins (LUNA, FTT) on the Deck with `neuroevo/binance_archive.py`, and test the frozen procedure on them

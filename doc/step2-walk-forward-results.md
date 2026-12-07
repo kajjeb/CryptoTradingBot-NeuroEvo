@@ -151,3 +151,60 @@ What it means:
 - **Still not proof.** The deflated Sharpe rises only to 12%, and both rules were tested on
   the same 2.7 years as everything else. `NeuroEvoSlowVolStrategy.py` implements both for
   Freqtrade; it is not a paper bot, and the running `neuroevo-slow` bot is unchanged.
+
+## Round 4: is it timing, or just being in cash? (report-only, no new trials)
+
+`neuroevo/skill_checks.py` takes the frozen `minhold` strategy (vol-targeted vote, 7-day
+minimum hold) on the same walk-forward nets and runs two checks the research thread proposed
+(ideas 33 and 34). Nothing is chosen here, so the trial count stays at 45. Trades are priced
+simply (bought and sold at daily closes, 0.40% each way, times the stake), so the real
+strategy shows +52.0% here instead of +45.7%; real and random use the same pricing.
+
+```
+python neuroevo/skill_checks.py user_data/data/binance --cache wf.json    # ~4 s
+```
+
+### 1. The same trades on random dates (1,000 per piece)
+
+Same coins, same number of trades, same trade lengths, same stakes, same fees: only the dates
+are random. If the real strategy beats about 95% of them, its timing matters.
+
+| Test piece | Real basket | Median random basket | Real beats |
+|---|---|---|---|
+| 2024-04-01 → 2024-08-01 | -8.9% | -7.4% | 35% |
+| 2024-08-01 → 2024-12-01 | +79.7% | +48.7% | 97% |
+| 2024-12-01 → 2025-04-01 | -9.1% | -6.1% | 18% |
+| 2025-04-01 → 2025-08-01 | +15.2% | +14.5% | 53% |
+| 2025-08-01 → 2025-12-01 | -8.1% | -2.3% | 2% |
+| 2025-12-01 → 2026-04-01 | -5.7% | -6.1% | 56% |
+| 2026-04-01 → 2026-08-01 | -4.0% | -2.7% | 28% |
+| 2026-08-01 → 2026-12-01 | +6.7% | -2.1% | 89% |
+| **All 8 pieces glued** | **+52.0%** | **+29.9%** | **84%** |
+
+### 2. By market regime (Bitcoin's return over the previous 90 days: bull > +20%, bear < −20%)
+
+| Regime | Coin-days | Strategy, per year | Buy & hold, per year | In market | Alpha per year | Entries |
+|---|---|---|---|---|---|---|
+| bull | 2484 | +118% | +149% | 29% | +74% | 69 |
+| sideways | 5049 | -23% | -25% | 23% | -17% | 124 |
+| bear | 1233 | -18% | -168% | 8% | -5% | 20 |
+
+Per-year figures are the average daily return × 365 (not compounded). Fees are charged on the
+day of each entry and exit.
+
+### What it means
+
+- **Most of the profit is NOT timing.** The same trades on random dates make +29.9% (median)
+  where buy & hold lost 39%. Being in the market only about a quarter of the time, with
+  smaller stakes on wild coins, explains most of the gain in a market that fell. The real
+  timing beats 84% of the random versions overall: better than chance, but below the 95%
+  bar, and it beats 80% of them in only 2 of the 8 pieces. **Idea 33 fails.**
+- **The timing that exists is in rallies.** In bull days the strategy earns +74% a year more
+  than random timing with the same time in the market; it caught the late-2024 rally (beats
+  97% of random versions there) and the late-2026 bounce (89%).
+- **Sideways markets cost money.** 124 of the 213 entries happen there, and the alpha is
+  −17% a year: the entries are mostly false starts that pay fees. **Idea 34 fails** on its
+  "excess ≥ 0 in sideways days" bar. In bear days it is mostly out (8%), which is what saves
+  it, and the few entries lose a little.
+- Honest summary: the strategy is a good "stay out of falling markets, catch big rallies"
+  filter, not a precise timer. Its weak spot is sideways markets.
