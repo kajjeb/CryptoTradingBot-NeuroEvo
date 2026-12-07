@@ -32,7 +32,8 @@ Walk-forward: test pieces of 4 months from 2024-04-01, expanding training window
 | 46 | 2026-12-07 | PRE-REGISTERED, not run yet: `minhold` + new entries only when the coin's 30-day Kaufman efficiency ratio is at least its own 1-year median (exits and stops unchanged; 30 days and median fixed). Judged ONLY on new data (archive 2018-2022 pieces, unseen coins), side by side with ungated `minhold`. Pass: fewer sideways entries, sideways alpha closer to 0, bull up-capture >= 60%, overall net >= ungated | new_data_test.py `gated` | FAILED on new data (doc/step2-new-data-results.md): bull up-capture 22-31%, return below ungated in 2019-22 |
 
 Report-only checks (no choice made, no trial): random timing and market regimes,
-`neuroevo/skill_checks.py`, 2026-12-07.
+`neuroevo/skill_checks.py`, 2026-12-07; random timing on unseen coins,
+`neuroevo/random_timing_new_data.py` (round 10).
 
 Rule for new data: when data that was never used for any choice is added (older history,
 coins never trained on), report the deflated Sharpe on that new data on its own as well.

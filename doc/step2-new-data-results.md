@@ -233,3 +233,22 @@ Every re-entry (22 in test, 33 in validate) had a signal-day close above the pre
 highest close; none broke the rule. About 130 coin-days per period had a BUY signal refused by
 the rule. `compare_with_freqtrade.py` has no re-entry option yet, so fitness.py was not compared
 trade for trade here.
+
+## Round 10: random timing on coins it never trained on (report-only, not a trial)
+
+`neuroevo/random_timing_new_data.py` runs the random-timing check of `skill_checks.py` (same
+trades, same lengths, 1,000 copies on random dates) on data no choice was made on. Simple pricing
+(close to close, stops at the close), as in `skill_checks.py`, so the real returns differ a little
+from the tables above.
+
+| Set | vote: real vs random median | vote beats | reentry20: real vs random median | reentry20 beats |
+|---|---|---|---|---|
+| C our 9 coins 2024-26 (round 8) | +35.4% vs +19.7% | 74% | +60.7% vs +17.3% | 97% |
+| A2 8 unseen coins 2019-22 | +449.5% vs +296.5% | 79% | +349.6% vs +331.8% | 53% |
+| B 8 unseen coins + FTT 2024-26 | +17.3% vs +25.4% | 37% | +54.8% vs +33.3% | 79% |
+
+The 97% on our own coins does not hold on unseen coins: 53% and 79%, no better than chance at
+the usual 95% bar. So the re-entry rule's gain is mostly fewer trades and less time in choppy
+markets, not proven timing. That matches the deflated Sharpe (13% at 53 trials). It is still the
+best risk filter we have (lower drawdown and fewer round trips on every set), which is what the
+7th paper bot will test with live prices.
