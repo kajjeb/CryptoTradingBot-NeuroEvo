@@ -252,3 +252,29 @@ the usual 95% bar. So the re-entry rule's gain is mostly fewer trades and less t
 markets, not proven timing. That matches the deflated Sharpe (13% at 53 trials). It is still the
 best risk filter we have (lower drawdown and fewer round trips on every set), which is what the
 7th paper bot will test with live prices.
+
+## Round 11 (trial 54): is the re-entry rule more than a smaller stake?
+
+`votescaled` = the plain vote, same trades, with its stake cut per coin and test piece to
+`reentry20`'s time in market (so both are invested the same share of the time). It uses
+`reentry20`'s exposure, which is only known afterwards, so it is a yardstick, not a strategy.
+Run: `python neuroevo/new_data_test.py ... --round11 --trials 54`.
+
+| Set | B&H | vote | reentry20 | votescaled | Worst piece: reentry20 / votescaled | Max drop: reentry20 / votescaled |
+|---|---|---|---|---|---|---|
+| A1 6 trained coins 2019-22 | +732.5% | +453.7% | +605.8% | +614.6% | -15.5% / -13.5% | 42.8% / 39.3% |
+| A2 8 unseen coins 2019-22 | +573.3% | +370.8% | +309.1% | +435.9% | -18.0% / -11.3% | 38.1% / 33.6% |
+| A3 LUNA + FTT | -49.4% | +760.7% | +474.3% | +889.4% | -24.0% / -18.8% | 60.4% / 49.5% |
+| C our 9 coins 2024-26 | -39.2% | +25.7% | +56.0% | +28.3% | -10.7% / -10.2% | 23.9% / 23.5% |
+| B unseen + FTT 2024-26 | -49.5% | +17.0% | +47.3% | +37.2% | -13.4% / -10.1% | 26.1% / 21.4% |
+
+Pre-registered reading: `reentry20` had to beat the scaled vote on return in A2 and B and on
+worst piece in both. It wins only B's return. The scaled vote has the smaller worst piece and max
+drop on every set, and the higher return on 3 of 5. So most of what the re-entry rule gives is
+what a smaller stake gives: less time exposed. Its one real extra is fewer round trips (fewer fees)
+and the 2024-26 bear years, where it did better. Deflated Sharpe at 54 trials: `reentry20` 13%,
+`votescaled` 9%.
+
+What this means for the paper bots: `neuroevo-reentry` should be read as "the vote, less exposed".
+If it beats `neuroevo-slow` in the coming weeks, that is expected from lower exposure in a falling
+market and is not by itself evidence for the rule.

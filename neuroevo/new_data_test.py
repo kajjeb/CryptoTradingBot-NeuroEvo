@@ -68,6 +68,10 @@ VARIANTS = ("vote", "voltarget", "minhold", "gated", "sma50", "mixed3", "mixedw"
             "reentry20", "mixed4")
 # Round 9 (trials 52-53): the re-entry rule on sma50, and other re-entry lookbacks (days).
 ROUND9 = ("vote", "sma50", "reentry20", "sma50re20", "re10", "re15", "re30", "re50")
+# Round 11 (trial 54): the plain vote with its stake cut, per coin and test piece, to reentry20's
+# time in market (stake = reentry20 exposure / vote exposure), to see if the filter is more than
+# a smaller stake. Uses the answer it is compared with, so it is a baseline, not a strategy.
+ROUND11 = ("vote", "sma50", "reentry20", "votescaled")
 REENTRY_LOOKBACKS = (10, 15, 20, 30, 50)
 MIXED_WEIGHTS = {"mixed3": (1 / 3, 1 / 3, 1 / 3), "mixedw": (1 / 2, 1 / 4, 1 / 4)}  # nets, sma50, breakout
 MIN_DAYS = 30                                  # a coin needs this many days in a window
@@ -163,6 +167,9 @@ def run_coin(net, champs, w, target, vol, gate, sma_up, fee, bo=None, btc_up=Non
         ok = h.reindex(w.date).fillna(False).to_numpy(bool)
         re = backtest(acts, w.o, w.h, w.l, w.c, fee, sl, w.hours, cd, reentry_ok=ok)
         out["reentry20" if L == 20 else f"re{L}"] = (daily_returns(re), re["held"], entries(re["held"]))
+    vote_in, re_in = base["held"].mean(), out["reentry20"][1].mean()
+    f = re_in / vote_in if vote_in > 0 else 0.0
+    out["votescaled"] = (daily_returns(base) * f, base["held"] * f, entries(base["held"]))
     ok = hi[20].reindex(w.date).fillna(False).to_numpy(bool)
     sr = backtest(rule, w.o, w.h, w.l, w.c, fee, sl, w.hours, cd, reentry_ok=ok)
     out["sma50re20"] = (daily_returns(sr), sr["held"], entries(sr["held"]))
@@ -249,10 +256,13 @@ def main():
     ap.add_argument("--fee", type=float, default=KRAKEN_MAKER_FEE)
     ap.add_argument("--trials", type=int, default=53, help="trial count for the deflated Sharpe")
     ap.add_argument("--round9", action="store_true", help="report the round 9 variants (trials 52-53)")
+    ap.add_argument("--round11", action="store_true", help="report the round 11 variants (trial 54)")
     args = ap.parse_args()
+    global VARIANTS
     if args.round9:
-        global VARIANTS
         VARIANTS = ROUND9
+    if args.round11:
+        VARIANTS = ROUND11
 
     daily = load_daily(Path(args.archive), Path(args.current))
     btc = daily["BTC"]
