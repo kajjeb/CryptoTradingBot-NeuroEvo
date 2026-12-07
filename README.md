@@ -51,6 +51,9 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Walk-forward: re-evolve the slow vote every 4 months from 2024-04 (8 test pieces, incl. two rallies), next to three simple trend rules ([doc/step2-walk-forward-results.md](doc/step2-walk-forward-results.md))
 - [x] Result: +25.7% vs buy & hold −39.2% over 2024-04 → 2026-12, beat buy & hold in 7 of 8 pieces; but the 50-day-average rule is close (+16.1%) and, allowing for ~40 configurations tried, the evidence is still weak (deflated Sharpe 6%)
 - [x] Stake rules on the same nets: volatility-targeted stake helps (+40.0%, Sharpe 0.60, drawdown 37% vs 43%); stake-by-agreement and exit-on-volatility-spike don't. Trial count kept in [doc/trial-log.md](doc/trial-log.md)
+- [x] `NeuroEvoSlowVolStrategy.py`: the slow vote with the volatility-targeted stake (Freqtrade `custom_stake_amount`); not a paper bot
+- [ ] Check `NeuroEvoSlowVolStrategy` against `stake_variants.py` in Freqtrade on the Deck
+- [ ] Download older history (2017 → 2022), unseen coins and dead coins (LUNA, FTT) on the Deck with `neuroevo/binance_archive.py`, and test the frozen procedure on them
 
 **Step 3: paper trade** (weeks, on the Deck), in progress: see [doc/step3-paper-trade.md](doc/step3-paper-trade.md)
 - [x] Five dry-run bots on Kraken prices, each with its own database and port: NeuroEvo (current weights), buy & hold (per coin + equal-weight basket), 50-day trend follower, breakout vote, Freqtrade's stock sample strategy (PR #3)
