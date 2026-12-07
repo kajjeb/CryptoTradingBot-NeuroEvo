@@ -137,3 +137,17 @@ def export_c_header(path: str, net: Net, genome: np.ndarray, name: str = "TRADER
         f.write(f"// Auto-generated. Topology: {{{topo}}}\n#pragma once\n")
         f.write(f"static const int {name}_TOPOLOGY[] = {{{topo}}};\n")
         f.write(f"static const float {name}[{net.genome_size}] = {{{vals}}};\n")
+
+
+# ------------------------------------------------------------------ voting ----
+def vote(net: Net, genomes: list[np.ndarray], X: np.ndarray) -> np.ndarray:
+    """Several nets vote on every candle. BUY or SELL only when MORE THAN HALF agree,
+    otherwise HOLD. One lucky net can't trade on its own, so the group is harder to overfit
+    than any single member ("agree-to-switch" rule).
+    """
+    acts = np.stack([net.act(g, X) for g in genomes])          # (n_nets, n_candles)
+    half = len(genomes) / 2
+    out = np.full(X.shape[0], 1)                                # HOLD
+    out[(acts == 0).sum(axis=0) > half] = 0                     # BUY
+    out[(acts == 2).sum(axis=0) > half] = 2                     # SELL
+    return out

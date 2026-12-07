@@ -96,7 +96,7 @@ def main():
     # Freqtrade logs its entry. (A re-entry right after a stoploss exit keeps held at 1, so
     # it is missing from this set; the round-trip count below still includes it.)
     sl = args.stoploss if args.stoploss > 0 else 1.0
-    _, held, _, _ = _simulate(actions[keep].astype(np.int64), *ohlc, np.log1p(-args.fee), sl)
+    _, held, _, _ = _simulate(actions[keep].astype(np.int64), *ohlc, np.log1p(-args.fee), sl, 0)
     starts = np.where(np.diff(np.concatenate([[0.0], held])) > 0)[0]
     our_entries = set(d["date"].iloc[starts])
 

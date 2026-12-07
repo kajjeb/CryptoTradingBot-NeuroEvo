@@ -24,13 +24,15 @@ import numpy as np
 
 from fitness import KRAKEN_TAKER_FEE, STOPLOSS, backtest
 from market_data import STRATEGY_DIR, load_coins, split_dates
-from neuro_engine import load_weights
+from neuro_engine import load_weights, vote
 
 WINDOW_DAYS = 60
 
 
-def run(net, genome, coins, fee, stoploss):
-    return [backtest(net.act(genome, c.X), c.o, c.h, c.l, c.c, fee, stoploss, c.hours) for c in coins]
+def run(act, coins, fee, stoploss, cooldown_hours=0.0):
+    """act(X) -> one action per candle: a single net, or a vote of several."""
+    return [backtest(act(c.X), c.o, c.h, c.l, c.c, fee, stoploss, c.hours, cooldown_hours)
+            for c in coins]
 
 
 def basket(stats: list[dict]) -> dict:
@@ -72,7 +74,15 @@ def find_regimes(coins, start, end) -> dict:
     return out
 
 
-def full_report(net, genome, coins, fee, stoploss=STOPLOSS) -> str:
+def summary_row(act, coins, a, b, fee, stoploss, cooldown_hours):
+    """(basket return, buy & hold basket, mean alpha/yr, coins with alpha > 0) on [a, b)."""
+    stats = run(act, [c.window(a, b) for c in coins], fee, stoploss, cooldown_hours)
+    alphas = [s["alpha_per_year"] for s in stats]
+    bk = basket(stats)
+    return bk["total_return"], bk["buy_hold"], float(np.mean(alphas)), sum(x > 0 for x in alphas)
+
+
+def full_report(act, coins, fee, stoploss=STOPLOSS, cooldown_hours=0.0) -> str:
     parts = []
     splits = split_dates(coins)
     periods = dict(splits)
@@ -81,14 +91,15 @@ def full_report(net, genome, coins, fee, stoploss=STOPLOSS) -> str:
                "|---|---|---|---|---|---|---|"]
     for name, (a, b) in periods.items():
         win = [c.window(a, b) for c in coins]
-        stats = run(net, genome, win, fee, stoploss)
+        stats = run(act, win, fee, stoploss, cooldown_hours)
         bk = basket(stats)
         alphas = [s["alpha_per_year"] for s in stats]
         summary.append(f"| {name} | {a:%Y-%m-%d} → {b:%Y-%m-%d} | {bk['total_return']:+.1%} | "
                        f"{bk['buy_hold']:+.1%} | +0.0% | {np.mean(alphas):+.2f} | "
                        f"{sum(x > 0 for x in alphas)} / {len(alphas)} |")
         parts.append(f"\n### {name} ({a:%Y-%m-%d} → {b:%Y-%m-%d})\n\n{coin_table(win, stats)}\n")
-    head = f"Fee {fee:.2%} per side, stoploss {stoploss:.0%}.\n\n"
+    head = (f"Fee {fee:.2%} per side, stoploss {stoploss:.0%}, "
+            f"cooldown after a stoploss {cooldown_hours:g} h.\n\n")
     return head + "\n".join(summary) + "\n" + "\n".join(parts)
 
 
@@ -99,11 +110,14 @@ def main():
     ap.add_argument("--candle-hours", type=int, default=1,
                     help="merge 1h candles into longer ones: 4 = 4h, 24 = daily")
     ap.add_argument("--stoploss", type=float, default=STOPLOSS, help="0 = off")
+    ap.add_argument("--cooldown-hours", type=float, default=0.0)
     ap.add_argument("--weights", default=str(STRATEGY_DIR / "trader_weights.json"))
     args = ap.parse_args()
-    net, genome, _ = load_weights(args.weights)
+    net, genome, meta = load_weights(args.weights)
+    genomes = [np.array(g) for g in meta.get("vote_genomes", [])]
+    act = (lambda X: vote(net, genomes, X)) if genomes else (lambda X: net.act(genome, X))
     coins = load_coins(args.data, args.candle_hours)
-    print(full_report(net, genome, coins, args.fee, args.stoploss))
+    print(full_report(act, coins, args.fee, args.stoploss, args.cooldown_hours))
 
 
 if __name__ == "__main__":

@@ -42,7 +42,9 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Out-of-sample report: each coin, the 9-coin basket, cash, worst crash and best rally ([doc/step2-results.md](doc/step2-results.md))
 - [ ] Check the new stoploss model against Freqtrade on the Deck
 - [x] Result: no net beats buy & hold out-of-sample yet; with real fees the GA learns to (almost) never trade
-- [ ] Next: slower inputs / 4h decisions, a cooldown after a stoploss, maker orders; or paper-trade the benchmarks first
+- [x] Round 2: 4h / 12h / daily decisions, cooldown after a stoploss, maker fee, "worst third" score, 5 seeds + vote ([doc/step2-round2-results.md](doc/step2-round2-results.md))
+- [x] Result: still no skill after fees. Fee breakeven of the inputs' signal is below 0.05% per side; Kraken's cheapest is 0.40%
+- [ ] Next: new inputs aimed at slow, large moves (weekly trend, 50/200-day averages, BTC trend); then smoothed fitness and walk-forward
 
 **Step 3: paper trade** (weeks, on the Deck)
 - [ ] Freqtrade `--dry-run` on Kraken prices, beside benchmarks: buy & hold per coin, equal-weight basket, a stock Freqtrade strategy
@@ -59,7 +61,7 @@ adds what it learned, so this section always shows where the project stands.
 Full instructions for the Steam Deck are in [doc/steam-deck-setup.md](doc/steam-deck-setup.md). In short:
 1. `pip install freqtrade` in a venv (optional, for a faster evolution: `pip install numba`)
 2. `freqtrade download-data -c config/config.example.json -c config/history-binance.json -t 1h --timerange 20221201-`
-3. `python neuroevo/evolve.py user_data/data/binance` evolves one net on all coins and prints the report
+3. `python neuroevo/evolve.py user_data/data/binance` evolves one net on all coins and prints the report (try `--candle-hours 4 --cooldown-hours 24 --seeds 5`)
 4. `python neuroevo/report.py user_data/data/binance` re-prints the report for the saved weights
 5. `freqtrade backtesting -c config/config.example.json -c config/history-binance.json -s NeuroEvoStrategy --fee 0.008 --timerange <test dates>`
 6. `freqtrade trade -c config/config.example.json --dry-run` and paper-trade for weeks before using real money
