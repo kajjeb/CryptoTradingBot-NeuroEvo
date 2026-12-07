@@ -1,0 +1,28 @@
+{
+    "_comment": "Paper-trade settings shared by every bot. Loaded AFTER config/config.example.json and BEFORE the bot's own file (config/paper/<bot>.json). See doc/step3-paper-trade.md.",
+    "dry_run": true,
+    "dry_run_wallet": 10000,
+    "fee": 0.008,
+    "_comment_fiat": "No conversion to Canadian dollars for the paper bots: each bot would ask CoinGecko's free API for the rate, and five bots together hit its rate limit, which made the bots' web API hang. Reports are in US dollars.",
+    "fiat_display_currency": "",
+    "order_types": {
+        "entry": "market",
+        "exit": "market",
+        "stoploss": "market",
+        "stoploss_on_exchange": false
+    },
+    "entry_pricing": {
+        "price_side": "other",
+        "use_order_book": false,
+        "price_last_balance": 0.0
+    },
+    "exit_pricing": {
+        "price_side": "other",
+        "use_order_book": false
+    },
+    "unfilledtimeout": {
+        "entry": 10,
+        "exit": 10,
+        "unit": "minutes"
+    }
+}

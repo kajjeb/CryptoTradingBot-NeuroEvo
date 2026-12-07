@@ -1,0 +1,13 @@
+# One paper-trading bot; %i is its name (neuroevo, buyhold, trend50, breakout, sample).
+# Written into ~/.config/systemd/user/ by "scripts/paper.sh install".
+[Unit]
+Description=Freqtrade paper-trading bot %i
+
+[Service]
+ExecStart="@DISTROBOX@" enter -T @BOX@ -- "@PROJECT@/scripts/paper.sh" run %i
+ExecStop="@DISTROBOX@" enter -T @BOX@ -- "@PROJECT@/scripts/paper.sh" kill %i
+Restart=on-failure
+RestartSec=120
+
+[Install]
+WantedBy=default.target

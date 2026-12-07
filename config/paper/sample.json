@@ -1,0 +1,7 @@
+{
+    "_comment": "Benchmark: Freqtrade's stock sample strategy (RSI + Bollinger bands + TEMA), unchanged. Its file is GPL-3, so it is generated on the Deck by scripts/paper.sh install, not stored in this repo. Runs on 1h candles like the others.",
+    "strategy": "SampleStrategy",
+    "bot_name": "paper-sample",
+    "db_url": "sqlite:///user_data/paper/sample.sqlite",
+    "api_server": {"listen_port": 8095}
+}

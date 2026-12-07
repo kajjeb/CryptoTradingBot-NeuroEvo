@@ -1,0 +1,11 @@
+[Unit]
+Description=Paper trade: hourly snapshot
+
+[Timer]
+# 10 minutes past each hour, after the bots have acted on the new 1h candle
+OnCalendar=*-*-* *:10:00
+# Persistent = if the Deck was asleep at that time, run once as soon as it wakes
+Persistent=true
+
+[Install]
+WantedBy=timers.target

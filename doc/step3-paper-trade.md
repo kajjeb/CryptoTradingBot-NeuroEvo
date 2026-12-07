@@ -1,0 +1,106 @@
+# Step 3: paper trade beside benchmarks
+
+Five Freqtrade bots run in **dry-run** on the Steam Deck: live Kraken prices, fake money
+($10,000 each), no orders sent, no API key. Each bot has its own database, log and
+web port, so their results never mix. An hourly snapshot records what each bot is worth,
+and a weekly report compares them.
+
+## The bots
+
+| Bot | Strategy file | Port | What it does | Why it is there |
+|---|---|---|---|---|
+| `neuroevo` | `NeuroEvoStrategy.py` | 8091 | The evolved 9-6-3 network with the current `trader_weights.json`, 8% stoploss | The thing we test. Its live behaviour goes on record even before it is good |
+| `buyhold` | `BuyAndHoldStrategy.py` | 8092 | Buys all 9 coins once (1/9 each), never sells | **Buy & hold per coin** (each trade) and the **equal-weight basket** (the whole bot) in one |
+| `trend50` | `TrendFollow50Strategy.py` | 8093 | Holds a coin while its daily close is above its 50-day average | The simplest rule with research support. If NeuroEvo can't beat this, evolution adds nothing |
+| `breakout` | `BreakoutStrategy.py` | 8094 | Holds a coin after new highs, voted over 10 to 160 day lookbacks, exits on a channel stop | The strongest published long/flat multi-coin rule ("Catching Crypto Trends", 2025); a hard benchmark |
+| `sample` | `sample_strategy.py` (Freqtrade's own) | 8095 | Freqtrade's stock example: RSI, Bollinger bands, TEMA | A "stock Freqtrade strategy", run unchanged |
+| *blend* | (computed in the report) | | Half the basket, half NeuroEvo | A bot can be worth running as crash protection even if it doesn't beat buy & hold alone |
+
+All bots: Kraken USD prices, 1h candles, market orders, **0.8% fee per buy and per sell**
+(Kraken taker fee at Karl's tier), long/flat only, at most one trade per coin.
+Benchmarks follow their published rules, so only NeuroEvo has the 8% stoploss.
+
+Freqtrade's sample strategy is GPL-3 licensed; this repo is MIT. So the file is not in Git:
+`scripts/paper.sh install` asks Freqtrade to write its own copy into `user_data/strategies/`.
+
+## What must stay on
+
+The bots run **inside the `dev` box, on the Deck**. They need:
+- the Deck **switched on and awake** (not in sleep), and online;
+- the deck user logged in. The Deck logs in by itself at boot, in Game Mode or Desktop Mode,
+  so after a reboot the bots start again on their own within a minute or two;
+- nothing else: you can close the Claude app, VS Code and the terminal.
+
+**Sleep:** a sleeping Deck freezes the bots. When it wakes, they carry on from the newest
+candle; the hours in between are simply missed (in a real account, nothing would have been
+bought or sold either). To avoid it, keep the Deck plugged in and stop it sleeping:
+Game Mode: *Settings > Power*: set the "plugged in" sleep timer to *Never*.
+Desktop Mode: *System Settings > Power Management > On AC Power*: untick *Suspend session*.
+Pressing the power button briefly also puts it to sleep, so use the screen-off timer instead.
+
+Hourly snapshots and the Monday report are systemd timers with "catch up" switched on: if
+the Deck was asleep at that time, they run as soon as it wakes.
+
+## Commands
+
+From a terminal, inside the `dev` box or not (the script finds its way):
+
+```bash
+cd ~/dev/"CryptoTradingBot NeuroEvo"
+git pull
+scripts/paper.sh install      # once: API password, stock strategy, Kraken candles, services
+scripts/paper.sh start        # start all five bots (they also start at every login from now on)
+scripts/paper.sh status       # one line per bot: value now, change, open and closed trades
+scripts/paper.sh logs neuroevo   # watch one bot's log; Ctrl+C to leave
+scripts/paper.sh report       # write the comparison report now (also runs Monday 08:00)
+scripts/paper.sh restart neuroevo   # e.g. after new trader_weights.json
+scripts/paper.sh stop         # stop all bots (they start again at next login)
+scripts/paper.sh uninstall    # stop for good and remove the services; results stay
+```
+
+Where things are (all in `user_data/`, not in Git):
+
+| Path | What |
+|---|---|
+| `paper/<bot>.sqlite` | Each bot's trades (Freqtrade database). Delete one to restart that bot from $10,000 |
+| `paper/snapshots.csv`, `paper/coins.csv` | Hourly value of every bot and price of every coin; opens in any spreadsheet |
+| `paper/reports/<date>.md` | Weekly reports |
+| `paper/api.json` | Random password for the bots' local web API (the report and, later, the Cardputer use it) |
+| `logs/paper-<bot>.log` | Each bot's log |
+| `data/kraken/` | Kraken candles saved every week, for the backtest column |
+
+The web ports only listen on the Deck itself (127.0.0.1). They start at 8091 because
+Steam already uses 8080 and 8081 on the Deck (8081 is its remote debugger in Developer Mode). Step 4 (Cardputer) will open
+one to the home network.
+
+## Reading the weekly report
+
+| Column | Meaning |
+|---|---|
+| Since start | Value now / $10,000 - 1, after fees, open trades counted at today's price |
+| Last 7 days | Change over the last week |
+| Max drawdown | Worst drop from a previous high so far |
+| In market (7 d) | Average share of the 9 coin slots holding a coin |
+| Trades | Closed round trips since the start |
+| Backtest, same dates | Freqtrade's backtest of the same strategy over the same days, on Kraken candles |
+| Gap | Paper minus backtest. Small = the backtests can be trusted. Large = they miss something real |
+
+The gap matters because a 2026 study of 32 methods found paper trading predicts live results
+much better than backtests (see the research report). The buy & hold basket starts about
+0.8% down: that is the fee for buying the coins.
+
+A few weeks is far too short to prove skill. One good week is mostly luck. Look for bots that
+are broken (not trading, errors in the log) and for gaps that keep growing.
+
+## Known limits
+
+- The breakout benchmark is simplified: the paper sizes positions by volatility and by how
+  many lookbacks agree; ours is fully in or out. Lookbacks stop at 160 days.
+- The basket is bought once and never rebalanced.
+- Freqtrade backtests of the buy & hold bot sometimes show 8 trades instead of 9: at the
+  forced sale on the last candle, Freqtrade can drop one trade from its results (seen with
+  LINK on Binance data ending 2026-12-06; ending on 2026-06-01 all 9 show). The paper bot
+  itself holds all 9. If the report's backtest column for buy & hold looks off, this is why.
+- Five bots ask Kraken for prices; if the logs show "rate limit" warnings, Freqtrade retries
+  by itself. Tell Claude if they keep appearing.
+- Monthly walk-forward re-evolution is not set up yet (the step 2 rework comes first).

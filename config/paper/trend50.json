@@ -1,0 +1,7 @@
+{
+    "_comment": "Benchmark: hold a coin while its daily close is above its 50-day average.",
+    "strategy": "TrendFollow50Strategy",
+    "bot_name": "paper-trend50",
+    "db_url": "sqlite:///user_data/paper/trend50.sqlite",
+    "api_server": {"listen_port": 8093}
+}

@@ -1,0 +1,7 @@
+# Record every bot's value once (scripts/paper_snapshot.py). Run hourly by its timer.
+[Unit]
+Description=Paper trade: record each bot's value
+
+[Service]
+Type=oneshot
+ExecStart="@DISTROBOX@" enter -T @BOX@ -- "@PROJECT@/scripts/paper.sh" snapshot

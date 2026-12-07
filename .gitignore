@@ -21,3 +21,8 @@ user_data/notebooks/
 config/config.json
 config/*.private.json
 .env
+
+# Paper trade (step 3): bot databases, API password, snapshots and reports stay on the Deck
+user_data/paper/
+# Freqtrade's stock strategy is GPL-3: generated on the Deck, never committed (MIT repo)
+user_data/strategies/sample_strategy.py
