@@ -22,6 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 STRATEGY_DIR = REPO_ROOT / "user_data" / "strategies"
 sys.path.insert(0, str(STRATEGY_DIR))     # use the strategy's own features.py (one copy, no drift)
 from features import compute_features  # noqa: E402
+from features_slow import compute_slow_features  # noqa: E402
 
 SPLITS = {"train": (0.0, 0.6), "validate": (0.6, 0.8), "test": (0.8, 1.0)}
 
@@ -37,35 +38,59 @@ class Coin:
     l: np.ndarray
     c: np.ndarray
     hours: float = 1.0                    # length of one candle in hours
+    data_start: pd.Timestamp | None = None  # first candle in the file, before the warm-up is cut
 
     def window(self, start, end) -> "Coin":
         """The candles with start <= date < end."""
         m = ((self.date >= start) & (self.date < end)).to_numpy()
         return Coin(self.name, self.date[m].reset_index(drop=True), self.X[m],
-                    self.o[m], self.h[m], self.l[m], self.c[m], self.hours)
+                    self.o[m], self.h[m], self.l[m], self.c[m], self.hours, self.data_start)
 
 
-def load_coin(path: Path, hours: int = 1) -> Coin:
+def read_candles(path: Path, hours: int = 1) -> pd.DataFrame:
     """hours > 1 merges the 1h candles into longer ones (4 = 4h candles, 24 = daily)."""
     df = pd.read_feather(path).rename(columns=str.lower)
     if hours > 1:
         df = (df.set_index("date").resample(f"{hours}h")
               .agg({"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"})
               .dropna().reset_index())
-    X = compute_features(df).to_numpy()
-    ok = ~np.isnan(X).any(axis=1)          # drop the warm-up candles (features not ready)
+    return df
+
+
+def make_coin(name: str, df: pd.DataFrame, hours: int, inputs: str = "fast",
+              btc: pd.DataFrame | None = None) -> Coin:
+    """inputs: "fast" = features.py (hours), "slow" = features_slow.py (days to months)."""
+    if inputs == "slow":
+        btc_close = None
+        if btc is not None:   # BTC's closes on this coin's dates (missing hours: last known)
+            btc_close = (btc.set_index("date")["close"].reindex(df["date"]).ffill()
+                         .reset_index(drop=True))
+        X = compute_slow_features(df, btc_close).to_numpy()
+    else:
+        X = compute_features(df).to_numpy()
+    ok = ~np.isnan(X).any(axis=1)          # drop the warm-up candles (inputs not ready)
+    start = df["date"].iloc[0]
     df = df[ok].reset_index(drop=True)
-    name = path.name.split("-")[0].replace("_", "/")          # BTC_USDT-1h.feather -> BTC/USDT
     return Coin(name, df["date"], X[ok], *(df[k].to_numpy(float) for k in ("open", "high", "low", "close")),
-                float(hours))
+                float(hours), start)
 
 
-def load_coins(paths: list[str], hours: int = 1) -> list[Coin]:
+def load_coin(path: Path, hours: int = 1, inputs: str = "fast", btc=None) -> Coin:
+    name = path.name.split("-")[0].replace("_", "/")          # BTC_USDT-1h.feather -> BTC/USDT
+    return make_coin(name, read_candles(path, hours), hours, inputs, btc)
+
+
+def load_coins(paths: list[str], hours: int = 1, inputs: str = "fast") -> list[Coin]:
     """Accepts .feather files and/or folders (every *-1h.feather file inside)."""
     files = []
     for p in map(Path, paths):
         files += sorted(p.glob("*-1h.feather")) if p.is_dir() else [p]
-    return [load_coin(f, hours) for f in files]
+    btc = None
+    if inputs == "slow":
+        btc_files = [f for f in files if f.name.startswith("BTC_")]
+        if btc_files:
+            btc = read_candles(btc_files[0], hours)
+    return [load_coin(f, hours, inputs, btc) for f in files]
 
 
 def synthetic_coins(n_coins: int = 3, n: int = 8000) -> list[Coin]:
@@ -87,7 +112,9 @@ def synthetic_coins(n_coins: int = 3, n: int = 8000) -> list[Coin]:
 
 def split_dates(coins: list[Coin]) -> dict:
     """Calendar boundaries of train / validate / test, shared by all coins."""
-    start = min(c.date.iloc[0] for c in coins)
+    # Split on the files' own dates, not on what is left after the warm-up, so the fast and
+    # the slow inputs (200-day warm-up) are tested on the same calendar periods.
+    start = min(c.data_start if c.data_start is not None else c.date.iloc[0] for c in coins)
     end = max(c.date.iloc[-1] for c in coins) + pd.Timedelta(hours=1)
     return {name: (start + (end - start) * a, start + (end - start) * b)
             for name, (a, b) in SPLITS.items()}

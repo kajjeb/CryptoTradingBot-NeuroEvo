@@ -107,6 +107,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("data", nargs="+", help="folder(s) or .feather files")
     ap.add_argument("--fee", type=float, default=KRAKEN_TAKER_FEE)
+    ap.add_argument("--inputs", choices=["fast", "slow"], default="fast",
+                    help="fast = features.py (hours), slow = features_slow.py (days to months)")
     ap.add_argument("--candle-hours", type=int, default=1,
                     help="merge 1h candles into longer ones: 4 = 4h, 24 = daily")
     ap.add_argument("--stoploss", type=float, default=STOPLOSS, help="0 = off")
@@ -116,7 +118,7 @@ def main():
     net, genome, meta = load_weights(args.weights)
     genomes = [np.array(g) for g in meta.get("vote_genomes", [])]
     act = (lambda X: vote(net, genomes, X)) if genomes else (lambda X: net.act(genome, X))
-    coins = load_coins(args.data, args.candle_hours)
+    coins = load_coins(args.data, args.candle_hours, args.inputs)
     print(full_report(act, coins, args.fee, args.stoploss, args.cooldown_hours))
 
 
