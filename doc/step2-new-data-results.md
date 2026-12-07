@@ -82,3 +82,24 @@ Dead coins, the crash pieces:
   difference live, but only with Karl's go.
 - The trend50 paper bot (50-day rule) stays an important benchmark: it beat the vote in
   2019-2022 and lost badly in 2024-26.
+
+## Round 6: a 50/50 blend of the vote and the 50-day rule (research idea 39)
+
+The vote and the 50-day rule fail in opposite markets, so: half the money in each, set back to
+50/50 at the start of every month (`walk_forward.blend_table`, printed by both scripts; no new
+trial, nothing chosen). Pass bar: the blend's worst 4-month piece AND its max drawdown better
+than both alone.
+
+| Data | Vote | sma50 | Blend 50/50 | B&H |
+|---|---|---|---|---|
+| 9 coins, 2024-26 (round 1) | +25.7%, DD 42.9%, worst -16.5% | +16.1%, DD 40.1%, worst -21.4% | +23.0%, **DD 35.9%**, worst -18.7% | -39.2% |
+| 6 coins, 2019-22 | +453.7%, DD 52.9%, worst -18.3% | +830.2%, DD 61.1%, worst -23.7% | +654.5%, DD 57.0%, worst -20.8% | +732.5% |
+| 8 unseen coins, 2019-22 | +370.8%, DD 55.4%, worst -23.3% | +530.6%, DD 68.2%, worst -30.8% | +479.4%, **DD 50.5%**, worst -26.7% | +573.3% |
+| LUNA + FTT, 2020-22 | +760.7%, DD 63.0%, worst -29.1% | +1023.2%, DD 54.4%, worst -22.5% | +908.6%, DD 58.1%, worst -23.0% | -49.4% |
+| 8 unseen coins + FTT, 2024-26 | +17.0%, DD 41.0%, worst -27.3% | -46.4%, DD 66.0%, worst -29.8% | -19.4%, DD 53.8%, worst -28.3% | -49.5% |
+
+**Idea 39 fails its bar**: the blend lands between the two almost everywhere. It had the lowest
+drawdown in two of five sets, but never the best worst piece. It is a smoother middle, not
+better than both. Neither the vote nor the 50-day rule wins in every market; the paper trade
+already runs both (`neuroevo-slow` and `trend50`), and the weekly report can show their
+50/50 blend without a new bot.
