@@ -118,6 +118,7 @@ def backtest(actions, o, h, l, c, fee: float = KRAKEN_TAKER_FEE,
         "time_in_market": exposure,
         "years": years,
         "equity": equity,
+        "held": held,                                 # 1.0 on candles in the coin, 0.0 in cash
         "strat": strat,                               # per-candle strategy log return
         "market": np.concatenate(([0.0], np.diff(np.log(c)))),   # per-candle coin log return
         "candle_hours": candle_hours,

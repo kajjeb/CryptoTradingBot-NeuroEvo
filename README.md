@@ -48,6 +48,8 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Round 3: 9 slow inputs (week/month momentum, 50/200-day averages, 90-day drawdown, BTC trend), daily decisions ([doc/step2-round3-results.md](doc/step2-round3-results.md))
 - [x] Result: first out-of-sample skill after the 0.40% maker fee (15/15 seeds positive in validation, 14/15 in test; vote: +12% vs −37% buy & hold in test). One bear-market test period only
 - [x] Freqtrade strategy for the slow daily vote (`NeuroEvoSlowStrategy.py`): matches fitness.py trade for trade; Freqtrade 9-coin backtest +13.2% vs market −35.5% (test), −12.5% vs −33.4% (validate)
+- [x] Walk-forward: re-evolve the slow vote every 4 months from 2024-04 (8 test pieces, incl. two rallies), next to three simple trend rules ([doc/step2-walk-forward-results.md](doc/step2-walk-forward-results.md))
+- [x] Result: +25.7% vs buy & hold −39.2% over 2024-04 → 2026-12, beat buy & hold in 7 of 8 pieces; but the 50-day-average rule is close (+16.1%) and, allowing for ~40 configurations tried, the evidence is still weak (deflated Sharpe 6%)
 
 **Step 3: paper trade** (weeks, on the Deck), in progress: see [doc/step3-paper-trade.md](doc/step3-paper-trade.md)
 - [x] Five dry-run bots on Kraken prices, each with its own database and port: NeuroEvo (current weights), buy & hold (per coin + equal-weight basket), 50-day trend follower, breakout vote, Freqtrade's stock sample strategy (PR #3)
@@ -57,7 +59,7 @@ adds what it learned, so this section always shows where the project stands.
 - [ ] NeuroEvo protections (stoploss cooldown, daily loss limit): with the step 2 rework, in `NeuroEvoStrategy.py`
 - [ ] Swap in better NeuroEvo weights when step 2 finds them (restart the `neuroevo` bot)
 - [x] Sixth bot `neuroevo-slow` added (port 8096, limit orders, 0.40% fee)
-- [ ] Start `neuroevo-slow` on the Deck after merge (`git pull`, `scripts/paper.sh install`, `scripts/paper.sh start neuroevo-slow`)
+- [x] Start `neuroevo-slow` on the Deck after merge (started 2026-12-07)
 - [ ] Monthly walk-forward re-evolution
 - [ ] Review the paper trade before any real money
 

@@ -21,13 +21,16 @@ Each code file also explains its own abbreviations at the top.
 | **channel (Donchian)** | Band between the highest high and lowest low of the last N days. The breakout benchmark exits when the price falls below its middle. |
 | **cooldown** | A pause after a stoploss exit during which the bot may not buy that coin again (`--cooldown-hours`). Freqtrade's version is the StoplossGuard protection. |
 | **data snooping** | Fooling yourself by looking at the same test data many times while trying ideas: sooner or later one looks good by luck. |
+| **deflated Sharpe ratio (DSR)** | The chance that a strategy's real Sharpe ratio is above 0, after allowing for how many configurations were tried before it (Bailey & López de Prado, 2014). Try 40 ideas and one will look good by luck; the DSR raises the bar to account for that. |
 | **distrobox** | Tool that runs another Linux (here Ubuntu 24.04) inside SteamOS, so normal `apt`/`pip` installs don't touch the read-only system. |
+| **down-capture / up-capture** | Up-capture: the share of the market's gain a strategy kept when the market rose. Down-capture: the share of the market's loss it took when it fell. A good timer has high up-capture and low down-capture; one that only sits in cash has both near 0. |
 | **drawdown (DD)** | Drop from the highest point reached so far. Max drawdown = the worst one. |
 | **dry-run** | Freqtrade paper trading: live prices, fake money, no real orders. |
 | **elitism** | The best N genomes go to the next generation unchanged, so the best result is never lost. |
 | **EMA** | Exponential Moving Average. An average where recent candles count more. `ema20` ≈ last 20 candles. |
 | **equity** | What a bot would hold in dollars if it sold everything now: starting money + closed profits + open profits at today's price. |
 | **exchange** | The website that actually buys and sells coins (Binance, Kraken, ...). |
+| **expanding window** | A walk-forward where each new training period starts at the beginning of the data and grows, instead of sliding forward. |
 | **feather** | Fast binary file format for tables. Freqtrade stores candles in `.feather` files. |
 | **feature** | One input number for the network, computed from the candles (see `features.py`). |
 | **fee breakeven** | The highest fee per side at which a strategy still has positive timing skill. Ours is below 0.05%; Kraken charges 0.40 to 0.80%. |
@@ -76,6 +79,6 @@ Each code file also explains its own abbreviations at the top.
 | **volatility** | How much the price wobbles; here the standard deviation of hourly log returns over 24 hours. |
 | **volatility sizing** | Putting less money in a trade when the coin moves wildly, so every trade carries about the same risk. Not added yet. |
 | **vote (ensemble)** | Several nets decide together: BUY or SELL only when more than half agree, otherwise HOLD (`neuro_engine.vote`). |
-| **walk-forward** | Re-train regularly on a rolling window of recent history, then trade the next period. |
+| **walk-forward** | Re-train regularly on the history known up to a date, then trade the next period; repeat, moving forward. `neuroevo/walk_forward.py` does this every 4 months from 2024-04. |
 | **weight perturbation** | Add small random noise to every weight and re-test. If the result collapses, the net was balanced on a knife edge (overfit). |
 | **z-score** | How many standard deviations a value is away from its recent average. |
