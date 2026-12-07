@@ -58,6 +58,8 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Result: the plain vote is a real crash filter on unseen data (out of LUNA and FTT before most of their collapse; +17% on unseen coins in 2024-26 while they halved), but lags buy & hold and the 50-day rule in the 2019-22 bull years; the volatility stake and 7-day hold only help in falling markets; the efficiency-ratio gate (trial 46) fails
 - [x] 50/50 blend of the vote and the 50-day rule: lands between the two, not better than both (research idea 39)
 - [x] Mixed vote of different voters (15-net vote + 50-day rule + breakout rule, equal or weighted): best of all in the 2019-22 bull (+963.9%) but worse than the plain vote in 2024-26 and on unseen coins' worst pieces; fails its pre-registered bar (trials 47-48)
+- [x] Re-buy a coin only on a new 20-day high (trial 50): passes on all five data sets (fewer trades, lower drawdown everywhere, e.g. 2024-26 +56.0% vs +25.7%); regime switch and a 4th slower net voter fail (trials 49, 51)
+- [ ] Check `NeuroEvoSlowReentryStrategy` in Freqtrade on the Deck, then decide on a paper bot for it
 
 **Step 3: paper trade** (weeks, on the Deck), in progress: see [doc/step3-paper-trade.md](doc/step3-paper-trade.md)
 - [x] Five dry-run bots on Kraken prices, each with its own database and port: NeuroEvo (current weights), buy & hold (per coin + equal-weight basket), 50-day trend follower, breakout vote, Freqtrade's stock sample strategy (PR #3)

@@ -138,3 +138,39 @@ where the plain vote made +25.7% and +17.0%). Giving the nets half the weight (`
 lands between the vote and the rules almost everywhere, like the money blend of round 6. No
 mix beats the plain vote in every market; the plain vote remains the steadiest across all
 five data sets.
+
+## Round 8: three more ways to fix the sideways weak spot (trials 49-51)
+
+All three pre-registered in [trial-log.md](trial-log.md) with their bars before the run; same
+five data sets (A1 6 coins 2019-22, A2 8 unseen coins 2019-22, A3 LUNA + FTT, C our 9 coins
+2024-26, B 8 unseen coins + FTT 2024-26).
+
+- `regime` (trial 49, research idea 41): the mixed vote while Bitcoin is above its 200-day
+  average, the nets alone otherwise. **Fails**: worst unseen piece in 2024-26 -28.7% vs the
+  vote's -27.3%; C +0.6%, B -23.8%.
+- `reentry20` (trial 50, research idea 43): the plain vote, but after any exit a coin is
+  bought again only on a close above its previous 20-day high. **Passes every part of its bar.**
+- `mixed4` (trial 51): a 4th voter, a second 15-net family evolved on the same inputs with
+  every lookback x3. It disagrees with the daily nets on 64-71% of sideways days, so it is a
+  genuinely different voter, but **fails**: sideways alpha in B -27% vs -24%, worst B piece
+  -28.0% vs -27.3%, A1 +610.9% (bar +642%).
+
+| Data | Vote | reentry20 | Change |
+|---|---|---|---|
+| A1: 6 coins, 2019-22 | +453.7%, DD 52.9%, worst -18.3%, 247 trips | **+605.8%**, DD **42.8%**, worst **-15.5%**, 169 trips | Sharpe 1.18 → 1.41 |
+| A2: 8 unseen coins, 2019-22 | +370.8%, DD 55.4%, worst -23.3%, 290 trips | +309.1%, DD **38.1%**, worst **-18.0%**, 204 trips | Sharpe 0.90 → 0.84 |
+| A3: LUNA + FTT | +760.7%, DD 63.0%, 51 trips | +474.3%, DD 60.4%, 37 trips | Sharpe 1.76 → 1.55 |
+| C: our 9 coins, 2024-26 | +25.7%, DD 42.9%, worst -16.5%, 269 trips | **+56.0%**, DD **23.9%**, worst **-10.7%**, 156 trips | Sharpe 0.43 → 0.77 |
+| B: 8 unseen coins + FTT, 2024-26 | +17.0%, DD 41.0%, worst -27.3%, 265 trips | **+47.3%**, DD **26.1%**, worst **-13.4%**, 151 trips | Sharpe 0.35 → 0.64 |
+
+Bar check for `reentry20`: sideways alpha better in C (-13% vs -21%) and B (-14% vs -24%);
+return above the vote in 3 of 5 sets (A1, C, B); worst unseen piece better in A2 and B; round
+trips down 27-42% everywhere. Its max drawdown is lower than the vote's in all five sets.
+
+What it means: the sideways losses really were whipsaws, selling and buying back inside a
+range, and one fixed rule that only allows a re-buy on a new 20-day high removes most of them
+without touching the first entry or any exit. It costs some return in the strongest bull runs
+(A2, A3) and gives a much smoother ride everywhere. It is the first change that held up on all
+five data sets. It is still one of 51 trials, so the paper trade has to confirm it:
+`NeuroEvoSlowReentryStrategy.py` implements it for Freqtrade (not checked on the Deck yet, not a
+paper bot).
