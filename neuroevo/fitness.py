@@ -45,8 +45,12 @@ HOURS_PER_YEAR = 24 * 365
 
 
 @njit
-def _simulate(actions, o, h, l, c, fee_log, stoploss):
+def _simulate(actions, o, h, l, c, fee_log, stoploss, cooldown):
     """Walk the candles one by one, like a small state machine (FLAT <-> LONG).
+
+    cooldown = number of candles after a stoploss exit during which BUY is ignored, like
+    Freqtrade's StoplossGuard protection. Without it the net can buy straight back in and
+    the stoploss protects nothing.
 
     Returns (strat, held, entries, stop_exits). strat[t] is the log return earned during candle t.
     fee_log is log(1 - fee): adding it to a log return removes the fee.
@@ -58,6 +62,7 @@ def _simulate(actions, o, h, l, c, fee_log, stoploss):
     stop_exits = 0
     long_ = False
     stop_price = 0.0
+    blocked_until = -1                    # no entries while t <= blocked_until
     for t in range(n):
         if long_:
             held[t] = 1.0
@@ -68,11 +73,12 @@ def _simulate(actions, o, h, l, c, fee_log, stoploss):
                 strat[t] = np.log(exit_price / c[t - 1]) + fee_log
                 long_ = False
                 stop_exits += 1
+                blocked_until = t + cooldown
             else:
                 strat[t] = np.log(c[t] / c[t - 1])
-        # Act on this candle's signal at its close. A BUY right after a stoploss exit still
-        # counts: Freqtrade would re-enter at the next candle's open too.
-        if not long_ and actions[t] == BUY and t < n - 1:
+        # Act on this candle's signal at its close. With cooldown 0, a BUY right after a
+        # stoploss exit still counts: Freqtrade would re-enter at the next candle's open too.
+        if not long_ and actions[t] == BUY and t < n - 1 and t > blocked_until:
             long_ = True
             entries += 1
             stop_price = c[t] * (1.0 - stoploss)
@@ -84,13 +90,16 @@ def _simulate(actions, o, h, l, c, fee_log, stoploss):
 
 
 def backtest(actions, o, h, l, c, fee: float = KRAKEN_TAKER_FEE,
-             stoploss: float = STOPLOSS, candle_hours: float = 1.0) -> dict:
+             stoploss: float = STOPLOSS, candle_hours: float = 1.0,
+             cooldown_hours: float = 0.0) -> dict:
     """Backtest one coin. Arrays are aligned candle by candle. stoploss=0 turns the stop off.
-    candle_hours = length of one candle in hours (1 for 1h candles, 24 for daily)."""
+    candle_hours = length of one candle in hours (1 for 1h candles, 24 for daily).
+    cooldown_hours = no new buy for this long after a stoploss exit (0 = off)."""
     a = np.asarray(actions, dtype=np.int64)
     o, h, l, c = (np.asarray(x, dtype=np.float64) for x in (o, h, l, c))
     sl = stoploss if stoploss > 0 else 1.0           # 100% stop = never triggers
-    strat, held, entries, stop_exits = _simulate(a, o, h, l, c, np.log1p(-fee), sl)
+    strat, held, entries, stop_exits = _simulate(a, o, h, l, c, np.log1p(-fee), sl,
+                                                 int(round(cooldown_hours / candle_hours)))
     equity = np.exp(np.cumsum(strat))
     peak = np.maximum.accumulate(equity)
     bh_log = float(np.log(c[-1] / c[0]))
@@ -133,8 +142,8 @@ def piece_alphas(st: dict, piece_days: int) -> np.ndarray:
     return np.array(out)
 
 
-def score(per_coin: list[dict], piece_days: int = 90, spread_weight: float = 0.5,
-          min_round_trips_per_year: float = 1.0) -> float:
+def score(per_coin: list[dict], piece_days: int = 90, combine: str = "spread",
+          spread_weight: float = 0.5, min_round_trips_per_year: float = 1.0) -> float:
     """One number for the GA, from the backtests of ALL coins on the same period.
 
     Per coin we measure timing skill ("alpha"):
@@ -147,8 +156,12 @@ def score(per_coin: list[dict], piece_days: int = 90, spread_weight: float = 0.5
         in for the good hours, out for the bad ones -> alpha > 0
     It is per year, so periods of different lengths compare fairly.
 
-    Every coin's period is cut into pieces of `piece_days` days, and the score is the mean
-    alpha of all pieces of all coins minus half their spread (standard deviation). A net that
+    Every coin's period is cut into pieces of `piece_days` days. How the pieces of all coins
+    become one number (`combine`):
+        "spread": mean alpha minus half the spread (standard deviation)
+        "worst":  mean alpha of the worst third of the pieces: the net is judged by its bad
+                  coins and bad seasons, so it can't hide them behind a few great ones
+    A net that
     is great on one coin or in one season and bad elsewhere ranks low: we want a rule that
     works on every coin, in every season. This is our main defence against memorising one
     chart (overfitting).
@@ -157,4 +170,7 @@ def score(per_coin: list[dict], piece_days: int = 90, spread_weight: float = 0.5
     if trips_per_year < min_round_trips_per_year:    # a net that (almost) never trades
         return -1.0                                  # isn't learning anything
     alphas = np.concatenate([piece_alphas(s, piece_days) for s in per_coin])
+    if combine == "worst":
+        worst = np.sort(alphas)[:max(1, len(alphas) // 3)]
+        return float(worst.mean())
     return float(alphas.mean() - spread_weight * alphas.std())
