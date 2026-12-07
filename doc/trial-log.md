@@ -36,6 +36,12 @@ Report-only checks (no choice made, no trial): random timing and market regimes,
 
 Rule for new data: when data that was never used for any choice is added (older history,
 coins never trained on), report the deflated Sharpe on that new data on its own as well.
+| 47 | 2026-12-07 | PRE-REGISTERED (Karl's idea, research idea 40): mixed vote of 3 voters with equal weight: the 15-net vote (as ONE voter, its own majority), the 50-day rule (close > 50-day average), a breakout rule (in at a close above the previous 50 days' highest close, out at a close below the previous 20 days' lowest); in when at least 2 of 3 say in. Same stop, cooldown, fee | new_data_test.py `mixed3` | see below |
+| 48 | 2026-12-07 | PRE-REGISTERED: same voters, nets weight 1/2, each rule 1/4 (in when the weighted score > 1/2, out when < 1/2, otherwise keep) | new_data_test.py `mixedw` | see below |
+
+Pre-registered bar for 47 and 48 (from the research thread, fixed before running): on unseen coins
+the worst 4-month piece no worse than the plain vote; on the 6 coins in 2019-22 a return at least
+halfway from the vote (+453.7%) to sma50 (+830.2%), i.e. >= +642%; also reported on 2024-26.
 
 ## Run on new data (2026-12-07)
 
