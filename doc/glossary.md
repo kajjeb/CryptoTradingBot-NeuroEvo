@@ -27,6 +27,7 @@ Each code file also explains its own abbreviations at the top.
 | **down-capture / up-capture** | Up-capture: the share of the market's gain a strategy kept when the market rose. Down-capture: the share of the market's loss it took when it fell. A good timer has high up-capture and low down-capture; one that only sits in cash has both near 0. |
 | **drawdown (DD)** | Drop from the highest point reached so far. Max drawdown = the worst one. |
 | **dry-run** | Freqtrade paper trading: live prices, fake money, no real orders. |
+| **efficiency ratio (Kaufman)** | How straight a price path is over N days: the net move divided by the sum of all the daily moves. 1 = a straight line, near 0 = choppy and back where it started. Says nothing about direction. Pre-registered as an entry gate (doc/trial-log.md, trial 46). |
 | **elitism** | The best N genomes go to the next generation unchanged, so the best result is never lost. |
 | **EMA** | Exponential Moving Average. An average where recent candles count more. `ema20` ≈ last 20 candles. |
 | **equity** | What a bot would hold in dollars if it sold everything now: starting money + closed profits + open profits at today's price. |

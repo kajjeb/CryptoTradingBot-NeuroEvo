@@ -29,6 +29,10 @@ Walk-forward: test pieces of 4 months from 2024-04-01, expanding training window
 | 43 | 2026-12-07 | Volatility-targeted stake, capped at the equal-weight stake | stake_variants.py `voltarget` | doc/step2-walk-forward-results.md |
 | 44 | 2026-12-07 | Forced to cash while 30-day volatility > 80th percentile of the past year (80 fixed in advance) | stake_variants.py `volexit` | doc/step2-walk-forward-results.md |
 | 45 | 2026-12-07 | Volatility-targeted stake + minimum hold of 7 days in and out (7 fixed in advance) | stake_variants.py `minhold` | doc/step2-walk-forward-results.md |
+| 46 | 2026-12-07 | PRE-REGISTERED, not run yet: `minhold` + new entries only when the coin's 30-day Kaufman efficiency ratio is at least its own 1-year median (exits and stops unchanged; 30 days and median fixed). Judged ONLY on new data (archive 2018-2022 pieces, unseen coins), side by side with ungated `minhold`. Pass: fewer sideways entries, sideways alpha closer to 0, bull up-capture >= 60%, overall net >= ungated | to write | waits for the archive data |
+
+Report-only checks (no choice made, no trial): random timing and market regimes,
+`neuroevo/skill_checks.py`, 2026-12-07.
 
 Rule for new data: when data that was never used for any choice is added (older history,
 coins never trained on), report the deflated Sharpe on that new data on its own as well.
