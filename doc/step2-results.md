@@ -85,18 +85,33 @@ the GA picked a net from generation 0 to 9.
   strategy alongside the net, so a "no skill" net can be seen for what it is.
 - **Freqtrade check of the stoploss model** on the Deck (see below) before trusting any number above.
 
-## Freqtrade check of the new backtest (to do on the Deck)
+## Freqtrade check of the new backtest (done 2026-12-07)
 
-`fitness.py` now models the 8% stoploss. To confirm it matches Freqtrade (BTC, test period):
+`fitness.py` now models the 8% stoploss. Checked against Freqtrade 2026.11 on the Deck
+(Python 3.12.3, CCXT 4.5.96), test period `20260216-`, fee 0.80% per side, step 1 weights,
+one coin with all the money in each trade (`compare-single-pair.json`):
 
 ```bash
 freqtrade backtesting -c config/config.example.json -c config/history-binance.json \
     -c config/compare-single-pair.json -s NeuroEvoStrategy --fee 0.008 \
     -p BTC/USDT --timerange 20260216-
-python neuroevo/compare_with_freqtrade.py --pair BTC/USDT --timerange 20260216-
+python neuroevo/compare_with_freqtrade.py --pair BTC/USDT --timerange 20260216- --fee 0.008
 ```
 
-Both columns, and the stoploss exit counts, should match.
+| Run | Total return (fitness.py / Freqtrade) | Max DD | Round trips | Stoploss exits | In market | Entry times matched |
+|---|---|---|---|---|---|---|
+| BTC, 8% stoploss | −30.6% / −30.8% | 31.9% / 30.8% | 5 / 5 | 3 / 3 | 28% / 28% | 5 of 5 |
+| BTC, no stoploss | −42.1% / −42.3% | 43.5% / 42.3% | 5 / 5 | 0 / 0 | 29% / 29% | 5 of 5 |
+| ETH, 8% stoploss | +0.5% / +0.5% | 21.9% / 15.9% | 6 / 6 | 1 / 1 | 29% / 29% | 6 of 6 |
+| ADA, 8% stoploss | −34.1% / −34.3% | 34.5% / 34.3% | 5 / 5 | 3 / 3 | 5% / 5% | 5 of 5 |
+
+**They agree.** The trades, the stoploss exits and the entry times are all the same. Returns differ
+by 0.2 points at most. The drawdown gap (largest on ETH) is how it's measured: Freqtrade's
+headline figure only looks at closed trades, while fitness.py follows the account hour by hour
+(the same gap as in step 1).
+
+(Buy & hold fell 28 to 55% on these coins, so the step 1 weights lost less. That's from sitting in
+cash 71 to 95% of the time, not skill: the alpha column in the tables above shows it.)
 
 ## Weights
 
