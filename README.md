@@ -47,7 +47,7 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Result: still no skill after fees. Fee breakeven of the inputs' signal is below 0.05% per side; Kraken's cheapest is 0.40%
 - [x] Round 3: 9 slow inputs (week/month momentum, 50/200-day averages, 90-day drawdown, BTC trend), daily decisions ([doc/step2-round3-results.md](doc/step2-round3-results.md))
 - [x] Result: first out-of-sample skill after the 0.40% maker fee (15/15 seeds positive in validation, 14/15 in test; vote: +12% vs −37% buy & hold in test). One bear-market test period only
-- [ ] Next: a Freqtrade strategy for the slow daily vote (BTC informative pair, limit orders, StoplossGuard), Freqtrade check, then add it to the paper trade
+- [x] Freqtrade strategy for the slow daily vote (`NeuroEvoSlowStrategy.py`): matches fitness.py trade for trade; Freqtrade 9-coin backtest +13.2% vs market −35.5% (test), −12.5% vs −33.4% (validate)
 
 **Step 3: paper trade** (weeks, on the Deck), in progress: see [doc/step3-paper-trade.md](doc/step3-paper-trade.md)
 - [x] Five dry-run bots on Kraken prices, each with its own database and port: NeuroEvo (current weights), buy & hold (per coin + equal-weight basket), 50-day trend follower, breakout vote, Freqtrade's stock sample strategy (PR #3)
@@ -56,7 +56,8 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Tested on the Deck and started: first paper day 2026-12-07 (UTC). Fixes from the test: web ports 8091-8095 (Steam holds 8080/8081), no CoinGecko currency conversion (rate limit hung the bots' API), backtests of the paper configs work again (PR #3)
 - [ ] NeuroEvo protections (stoploss cooldown, daily loss limit): with the step 2 rework, in `NeuroEvoStrategy.py`
 - [ ] Swap in better NeuroEvo weights when step 2 finds them (restart the `neuroevo` bot)
-- [ ] Sixth bot `neuroevo-slow`: the slow-input daily vote (`NeuroEvoSlowStrategy.py`, limit orders, StoplossGuard), Freqtrade-checked, then started on the Deck
+- [x] Sixth bot `neuroevo-slow` added (port 8096, limit orders, 0.40% fee)
+- [ ] Start `neuroevo-slow` on the Deck after merge (`git pull`, `scripts/paper.sh install`, `scripts/paper.sh start neuroevo-slow`)
 - [ ] Monthly walk-forward re-evolution
 - [ ] Review the paper trade before any real money
 

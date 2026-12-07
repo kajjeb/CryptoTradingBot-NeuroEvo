@@ -107,12 +107,46 @@ is the slow one, so the current `NeuroEvoStrategy` refuses to load it by mistake
 `trader_weights_slow.h` holds the single best-on-validation net for the ESP32 (no vote).
 `trader_weights.json` (step 1, used by the paper-trade bot) is unchanged.
 
-## Next step (not done yet)
+## Freqtrade strategy and check (2026-12-07)
 
-To paper-trade this, Freqtrade needs a strategy that uses daily candles, the slow inputs (with BTC
-as an "informative pair"), the 15-net vote, limit orders and a StoplossGuard cooldown. It would be
-a new strategy file, so the current paper bots stay as they are. Then: a Freqtrade check against
-`fitness.py`, the same as in round 1.
+`user_data/strategies/NeuroEvoSlowStrategy.py` trades this vote in Freqtrade. It uses daily
+candles, BTC as an informative pair, an 8% stoploss with a 1-day StoplossGuard lock, and limit
+orders. It was checked on the Deck (Freqtrade 2026.11, Binance daily candles) against
+`fitness.py`, test period `20260215-`, fee 0.40% per side, one coin at a time:
+
+```bash
+freqtrade backtesting -c config/config.example.json -c config/history-binance.json \
+    -c config/compare-single-pair.json -s NeuroEvoSlowStrategy -i 1d --fee 0.004 \
+    --enable-protections -p SOL/USDT --timerange 20260215-
+python neuroevo/compare_with_freqtrade.py --inputs slow --timeframe 1d --cooldown-hours 24 \
+    --fee 0.004 --strategy NeuroEvoSlowStrategy --pair SOL/USDT --timerange 20260215-
+```
+
+| Coin | Return (fitness.py / Freqtrade) | Round trips | Stoploss exits | In market | Entry times matched |
+|---|---|---|---|---|---|
+| BTC | +3.0% / +3.0% | 5 / 5 | 0 / 0 | 26% / 26% | 5 of 5 |
+| SOL | +28.0% / +28.1% | 4 / 4 | 1 / 1 | 24% / 24% | 4 of 4 |
+| XRP | +27.1% / +27.2% | 5 / 5 | 0 / 0 | 35% / 35% | 5 of 5 |
+| ADA | −4.0% / −4.0% | 5 / 5 | 2 / 2 | 29% / 29% | 5 of 5 |
+| AVAX | +23.0% / +23.2% | 6 / 6 | 2 / 2 | 28% / 27% | 6 of 6 |
+
+**They agree trade for trade**, the stoploss lock included. (The compare's drawdown column
+differs because Freqtrade's figure there only counts closed trades. Freqtrade's wallet-based
+drawdown for BTC is 12.84%, the same as fitness.py's 12.8%.)
+
+Freqtrade's own 9-coin backtest (normal config, money split over up to 9 trades, fee 0.40%):
+
+| Period | Freqtrade result | Market change | Max drawdown (wallet) | Trades | Stoploss exits |
+|---|---|---|---|---|---|
+| test 2026-02-15 → 2026-12-06 | **+13.2%** | −35.5% | 16.6% | 45 (38% winners) | 9 (−8.3% of the account) |
+| validate 2025-04-28 → 2026-02-15 | **−12.5%** | −33.4% | 28.8% | 66 (23% winners) | 25 (−23.7% of the account) |
+
+The validation period lost money while still losing much less than the market. In that period
+the stoploss cost more than the winning exits made. It's a reminder that the test period's
++13% is the good case.
+
+The strategy is the sixth paper bot, `neuroevo-slow` (port 8096). It is the only bot with limit
+orders and the 0.40% fee; see [step3-paper-trade.md](step3-paper-trade.md).
 
 ## Reproduce
 

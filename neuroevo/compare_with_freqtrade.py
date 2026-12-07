@@ -67,7 +67,8 @@ def main():
     ap.add_argument("--timerange", required=True, help="same value you gave Freqtrade")
     ap.add_argument("--fee", type=float, default=KRAKEN_TAKER_FEE)
     ap.add_argument("--stoploss", type=float, default=STOPLOSS, help="0 = off (with no-stoploss.json)")
-    ap.add_argument("--weights", default=str(STRATEGY_DIR / "trader_weights.json"))
+    ap.add_argument("--weights", default=None,
+                    help="default: trader_weights.json, or trader_weights_slow.json with --inputs slow")
     ap.add_argument("--results", default=str(REPO_ROOT / "user_data" / "backtest_results"))
     ap.add_argument("--strategy", default="NeuroEvoStrategy")
     ap.add_argument("--inputs", choices=["fast", "slow"], default="fast",
@@ -75,7 +76,10 @@ def main():
     ap.add_argument("--cooldown-hours", type=float, default=0.0,
                     help="pause after a stoploss; 24 for NeuroEvoSlowStrategy")
     args = ap.parse_args()
-    candle_hours = pd.Timedelta(args.timeframe).total_seconds() / 3600
+    candle_hours = pd.Timedelta(args.timeframe.replace("d", "D")).total_seconds() / 3600
+    if args.weights is None:
+        args.weights = str(STRATEGY_DIR / ("trader_weights_slow.json" if args.inputs == "slow"
+                                           else "trader_weights.json"))
 
     # 1) Our own fitness.py backtest on the same candles --------------------------
     data_file = (REPO_ROOT / "user_data" / "data" / args.exchange /
@@ -126,6 +130,9 @@ def main():
     print(f"{'':28s}{'fitness.py':>14s}{'Freqtrade':>14s}")
     print(f"{'total return':28s}{ours['total_return']:>+14.1%}{ft['profit_total']:>+14.1%}")
     print(f"{'buy & hold (market change)':28s}{ours['buy_hold']:>+14.1%}{ft['market_change']:>+14.1%}")
+    # Freqtrade's figure here only counts closed trades; fitness.py follows the account while a
+    # trade is open, so ours can be bigger. Freqtrade's wallet-based number (in its own
+    # summary) is the one to compare with.
     print(f"{'max drawdown':28s}{ours['max_drawdown']:>14.1%}{ft['max_drawdown_account']:>14.1%}")
     print(f"{'round-trip trades':28s}{ours['round_trips']:>14d}{ft['total_trades']:>14d}")
     print(f"{'stoploss exits':28s}{ours['stop_exits']:>14d}"
