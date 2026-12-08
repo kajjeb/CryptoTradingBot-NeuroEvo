@@ -82,6 +82,7 @@ one to the home network.
 
 | Column | Meaning |
 |---|---|
+| Value now | What the bot's $10,000 is worth now, in US dollars |
 | Since start | Value now / $10,000 - 1, after fees, open trades counted at today's price |
 | Last 24 h | Change over the last 24 hours. Mostly noise: crypto moves a few percent a day by itself |
 | Last 7 days | Change over the last week |
