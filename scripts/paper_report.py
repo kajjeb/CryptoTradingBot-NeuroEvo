@@ -109,17 +109,19 @@ def coin_rows() -> list[str]:
 
 
 def summary(wide: pd.DataFrame, snap: pd.DataFrame) -> str:
-    """A few lines for a phone: each bot since start and over the last 24 hours."""
+    """A few lines for a phone: each bot's dollars now, change since start and over the
+    last 24 hours, and coins held."""
     now = wide.index.max()
+    start_money = float(snap["start"].iloc[0])   # every bot starts with the same amount
     lines = [f"Paper trade, {now:%Y-%m-%d} (day {(now - wide.index.min()).days}): "
-             "since start / last 24 h / coins held now"]
+             f"value of ${start_money:,.0f} now (since start) / last 24 h / coins held now"]
     for bot in [b for b in LABELS if b in wide.columns]:
         g = wide[bot].dropna()
         if g.empty:
             continue
         mine = snap[snap["bot"] == bot]
         held = f"{int(mine['open_trades'].iloc[-1])}/{SLOTS}" if len(mine) else "-"
-        lines.append(f"- {LABELS[bot]}: {g.iloc[-1] - 1:+.1%} / "
+        lines.append(f"- {LABELS[bot]}: ${g.iloc[-1] * start_money:,.0f} ({g.iloc[-1] - 1:+.1%}) / "
                      f"{change_since(g, now - timedelta(days=1)):+.1%} / {held}")
     # snapshot times are written in UTC without a zone marker, so compare with UTC now
     if now < pd.Timestamp.now(tz="UTC").tz_localize(None) - timedelta(hours=3):

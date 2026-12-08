@@ -100,7 +100,7 @@ are broken (not trading, errors in the log) and for gaps that keep growing.
 
 ## The daily summary
 
-One line per bot: result since the start, change over the last 24 hours, and how many of the
+One line per bot: what its $10,000 is worth now (and the change since the start), change over the last 24 hours, and how many of the
 9 coins it holds now. No backtests, so it runs in seconds. If the newest snapshot is more than
 3 hours old it says so: the Deck was probably asleep or a bot is down.
 

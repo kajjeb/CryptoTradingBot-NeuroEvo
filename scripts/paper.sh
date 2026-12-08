@@ -82,7 +82,8 @@ case "${1:-help}" in
     cp "$newest" "$PUBLISH_DIR/latest-$kind.md"
     cd "$PUBLISH_DIR"
     git add -A
-    git commit -q -m "Paper trade $kind $(basename "$newest" .md)" || true   # nothing new
+    # Commit only if something changed (a rerun on the same day may change nothing)
+    git diff --cached --quiet || git commit -q -m "Paper trade $kind $(basename "$newest" .md)"
     # A failed push (offline) is retried with the next report: commits pile up locally
     git push -q origin paper-reports || echo "Push failed; will retry with the next report"
     ;;
