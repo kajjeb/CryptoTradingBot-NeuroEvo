@@ -8,8 +8,9 @@
 #   scripts/paper.sh start|stop|restart [bot]   all bots, or one (e.g. neuroevo)
 #   scripts/paper.sh status               is each bot up, and how is it doing
 #   scripts/paper.sh logs <bot>           follow one bot's log (Ctrl+C to leave)
-#   scripts/paper.sh report               write today's comparison report now (and publish it)
-#   scripts/paper.sh publish-setup        once: push each report to the paper-reports branch
+#   scripts/paper.sh report               write the full comparison report now (runs Mondays 08:00)
+#   scripts/paper.sh summary              write the short daily summary now (runs daily 05:30)
+#   scripts/paper.sh publish-setup        once: push reports and summaries to the paper-reports branch
 #   scripts/paper.sh uninstall            stop everything and remove the services
 #
 # Words used below:
@@ -66,18 +67,22 @@ case "${1:-help}" in
     fi
     ;;
   snapshot) in_the_box bash -c "cd '$PROJECT' && .venv/bin/python scripts/paper_snapshot.py" ;;
-  report)
-    in_the_box bash -c "cd '$PROJECT' && .venv/bin/python scripts/paper_report.py"
-    [ -d "$PUBLISH_DIR" ] && "$0" publish
+  report|summary)
+    flag=""; [ "$1" = summary ] && flag="--summary"
+    in_the_box bash -c "cd '$PROJECT' && .venv/bin/python scripts/paper_report.py $flag"
+    if [ -d "$PUBLISH_DIR" ]; then "$0" publish "$1"; fi
     ;;
-  publish)    # copy the newest report into the paper-reports branch and push it
-    latest="$(ls -1 "$PAPER_DIR"/reports/*.md | sort | tail -n 1)"
+  publish)    # copy the newest report (or summary) into the paper-reports branch and push
+    kind="${2:-report}"
+    if [ "$kind" = summary ]; then pattern='summary-*.md'; else pattern='[0-9]*.md'; fi
+    # shellcheck disable=SC2086  # the pattern must expand here
+    newest="$(ls -1 "$PAPER_DIR"/reports/$pattern | sort | tail -n 1)"
     mkdir -p "$PUBLISH_DIR/reports"
-    cp "$latest" "$PUBLISH_DIR/reports/"
-    cp "$latest" "$PUBLISH_DIR/latest.md"
+    cp "$newest" "$PUBLISH_DIR/reports/"
+    cp "$newest" "$PUBLISH_DIR/latest-$kind.md"
     cd "$PUBLISH_DIR"
     git add -A
-    git commit -q -m "Paper trade report $(basename "$latest" .md)" || true   # nothing new
+    git commit -q -m "Paper trade $kind $(basename "$newest" .md)" || true   # nothing new
     # A failed push (offline) is retried with the next report: commits pile up locally
     git push -q origin paper-reports || echo "Push failed; will retry with the next report"
     ;;
@@ -120,8 +125,8 @@ JSON
             "$f" > "$UNIT_DIR/$(basename "$f")"
     done
     on_host systemctl --user daemon-reload
-    on_host systemctl --user enable $(units_for all) paper-snapshot.timer paper-report.timer
-    on_host systemctl --user start paper-snapshot.timer paper-report.timer
+    on_host systemctl --user enable $(units_for all) paper-snapshot.timer paper-report.timer paper-summary.timer
+    on_host systemctl --user start paper-snapshot.timer paper-report.timer paper-summary.timer
     echo "Installed. Start the bots with: scripts/paper.sh start"
     ;;
   start|stop|restart)
@@ -129,10 +134,10 @@ JSON
     on_host systemctl --user "$1" $(units_for "${2:-all}")
     ;;
   uninstall)
-    on_host systemctl --user disable --now $(units_for all) paper-snapshot.timer paper-report.timer || true
+    on_host systemctl --user disable --now $(units_for all) paper-snapshot.timer paper-report.timer paper-summary.timer || true
     for f in "$PROJECT"/scripts/systemd/*; do on_host rm -f "$UNIT_DIR/$(basename "$f")"; done
     on_host systemctl --user daemon-reload
     echo "Services removed. Trades, snapshots and reports stay in user_data/paper/."
     ;;
-  *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

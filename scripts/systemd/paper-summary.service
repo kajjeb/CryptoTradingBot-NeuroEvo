@@ -1,0 +1,7 @@
+# Write the short daily summary (scripts/paper_report.py --summary) and publish it if set up.
+[Unit]
+Description=Paper trade: short daily summary
+
+[Service]
+Type=oneshot
+ExecStart="@DISTROBOX@" enter -T @BOX@ -- "@PROJECT@/scripts/paper.sh" summary

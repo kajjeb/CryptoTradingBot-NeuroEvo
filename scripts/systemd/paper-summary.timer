@@ -1,0 +1,10 @@
+[Unit]
+Description=Paper trade: short summary every morning (Deck's local time)
+
+[Timer]
+# 05:30 Eastern, ahead of Karl's morning. The Deck's clock is set to Quebec time.
+OnCalendar=*-*-* 05:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

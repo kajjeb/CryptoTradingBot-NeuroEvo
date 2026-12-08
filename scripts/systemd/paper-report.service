@@ -1,6 +1,6 @@
-# Write the daily comparison report (scripts/paper_report.py) and publish it if set up.
+# Write the weekly comparison report (scripts/paper_report.py) and publish it if set up.
 [Unit]
-Description=Paper trade: daily comparison report
+Description=Paper trade: weekly comparison report
 
 [Service]
 Type=oneshot

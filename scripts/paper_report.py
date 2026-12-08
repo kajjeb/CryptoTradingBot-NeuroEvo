@@ -1,10 +1,12 @@
 """
-paper_report.py - daily comparison of the paper bots, from the hourly snapshots.
+paper_report.py - comparison of the paper bots, from the hourly snapshots.
 
-Run every morning at 08:00 (Deck's local time) by the paper-report timer, or any time
-with `scripts/paper.sh report`. Writes user_data/paper/reports/<date>.md and prints it.
-If publishing is set up (`scripts/paper.sh publish-setup`), paper.sh also pushes it to
-the repo's paper-reports branch so it can be read away from the Deck.
+Full report: every Monday 08:00 (Deck's local time) by the paper-report timer, or any
+time with `scripts/paper.sh report`. Writes user_data/paper/reports/<date>.md.
+Short summary (--summary): every morning 05:30 by the paper-summary timer, or
+`scripts/paper.sh summary`. One line per bot, no backtests; writes summary-<date>.md.
+If publishing is set up (`scripts/paper.sh publish-setup`), paper.sh also pushes both
+to the repo's paper-reports branch so they can be read away from the Deck.
 
 Columns:
     since start   = equity now / starting money - 1
@@ -23,6 +25,7 @@ protection without beating buy & hold).
 A day of paper trading is pure noise, and a few weeks is far too short to prove skill: one good or bad week is
 mostly luck. Read the table as "is anything broken, and is anything clearly worse".
 """
+import sys
 from datetime import timedelta
 
 import pandas as pd
@@ -105,8 +108,35 @@ def coin_rows() -> list[str]:
     return rows
 
 
+def summary(wide: pd.DataFrame, snap: pd.DataFrame) -> str:
+    """A few lines for a phone: each bot since start and over the last 24 hours."""
+    now = wide.index.max()
+    lines = [f"Paper trade, {now:%Y-%m-%d} (day {(now - wide.index.min()).days}): "
+             "since start / last 24 h / coins held now"]
+    for bot in [b for b in LABELS if b in wide.columns]:
+        g = wide[bot].dropna()
+        if g.empty:
+            continue
+        mine = snap[snap["bot"] == bot]
+        held = f"{int(mine['open_trades'].iloc[-1])}/{SLOTS}" if len(mine) else "-"
+        lines.append(f"- {LABELS[bot]}: {g.iloc[-1] - 1:+.1%} / "
+                     f"{change_since(g, now - timedelta(days=1)):+.1%} / {held}")
+    # snapshot times are written in UTC without a zone marker, so compare with UTC now
+    if now < pd.Timestamp.now(tz="UTC").tz_localize(None) - timedelta(hours=3):
+        lines.append(f"Warning: newest snapshot is from {now:%Y-%m-%d %H:%M} UTC; "
+                     "the Deck may have been asleep or a bot down.")
+    return "\n".join(lines) + "\n"
+
+
 def main() -> None:
     wide, snap = equity_table()
+    if "--summary" in sys.argv:
+        text = summary(wide, snap)
+        out = PAPER_DIR / "reports" / f"summary-{wide.index.max():%Y-%m-%d}.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text)
+        print(text)
+        return
     start, now = wide.index.min(), wide.index.max()
     bt = backtests(f"{start:%Y%m%d}")
     lines = [

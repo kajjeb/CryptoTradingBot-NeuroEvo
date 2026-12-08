@@ -1,8 +1,8 @@
 [Unit]
-Description=Paper trade: daily report, every morning (Deck's local time)
+Description=Paper trade: full report, Monday morning (Deck's local time)
 
 [Timer]
-OnCalendar=*-*-* 08:00:00
+OnCalendar=Mon *-*-* 08:00:00
 Persistent=true
 
 [Install]
