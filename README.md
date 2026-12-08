@@ -70,6 +70,7 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Bots restart on their own after a reboot (systemd user services); hourly snapshots (PR #3)
 - [x] Weekly comparison report, with the 50/50 basket + NeuroEvo blend and the backtest-vs-paper gap (PR #3)
 - [x] Short summary every morning at 05:30 (full report stays on Mondays), last-24-hours column, optional push to the `paper-reports` branch (PR #12)
+- [x] Summary and Monday report show each bot's dollar value (PR #13)
 - [x] Tested on the Deck and started: first paper day 2026-12-07 (UTC). Fixes from the test: web ports 8091-8095 (Steam holds 8080/8081), no CoinGecko currency conversion (rate limit hung the bots' API), backtests of the paper configs work again (PR #3)
 - [ ] NeuroEvo protections (stoploss cooldown, daily loss limit): with the step 2 rework, in `NeuroEvoStrategy.py`
 - [ ] Swap in better NeuroEvo weights when step 2 finds them (restart the `neuroevo` bot)

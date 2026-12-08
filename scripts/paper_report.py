@@ -9,6 +9,7 @@ If publishing is set up (`scripts/paper.sh publish-setup`), paper.sh also pushes
 to the repo's paper-reports branch so they can be read away from the Deck.
 
 Columns:
+    value now     = what the bot's starting money is worth now, in US dollars
     since start   = equity now / starting money - 1
     last 24 h     = equity now / equity 24 hours ago - 1
     last 7 days   = equity now / equity 7 days ago - 1
@@ -71,6 +72,7 @@ def change_since(g: pd.Series, when) -> float:
 
 def bot_rows(wide: pd.DataFrame, snap: pd.DataFrame, bt: dict) -> list[str]:
     now = wide.index.max()
+    start_money = float(snap["start"].iloc[0])   # every bot starts with the same amount
     week_ago = now - timedelta(days=7)
     rows = []
     for bot in [b for b in LABELS if b in wide.columns]:
@@ -87,7 +89,7 @@ def bot_rows(wide: pd.DataFrame, snap: pd.DataFrame, bt: dict) -> list[str]:
             gap = f"{bt[bot]:+.2%} | {g.iloc[-1] - 1 - bt[bot]:+.2%}"
         else:
             gap = "- | -"
-        rows.append(f"| {LABELS[bot]} | {g.iloc[-1] - 1:+.2%} | {day:+.2%} | {week:+.2%} "
+        rows.append(f"| {LABELS[bot]} | ${g.iloc[-1] * start_money:,.2f} | {g.iloc[-1] - 1:+.2%} | {day:+.2%} | {week:+.2%} "
                     f"| {drawdown:.2%} "
                     f"| {in_mkt} | {trades} | {gap} |")
     return rows
@@ -109,17 +111,19 @@ def coin_rows() -> list[str]:
 
 
 def summary(wide: pd.DataFrame, snap: pd.DataFrame) -> str:
-    """A few lines for a phone: each bot since start and over the last 24 hours."""
+    """A few lines for a phone: each bot's dollars now, change since start and over the
+    last 24 hours, and coins held."""
     now = wide.index.max()
+    start_money = float(snap["start"].iloc[0])   # every bot starts with the same amount
     lines = [f"Paper trade, {now:%Y-%m-%d} (day {(now - wide.index.min()).days}): "
-             "since start / last 24 h / coins held now"]
+             f"value of ${start_money:,.0f} now (since start) / last 24 h / coins held now"]
     for bot in [b for b in LABELS if b in wide.columns]:
         g = wide[bot].dropna()
         if g.empty:
             continue
         mine = snap[snap["bot"] == bot]
         held = f"{int(mine['open_trades'].iloc[-1])}/{SLOTS}" if len(mine) else "-"
-        lines.append(f"- {LABELS[bot]}: {g.iloc[-1] - 1:+.1%} / "
+        lines.append(f"- {LABELS[bot]}: ${g.iloc[-1] * start_money:,.0f} ({g.iloc[-1] - 1:+.1%}) / "
                      f"{change_since(g, now - timedelta(days=1)):+.1%} / {held}")
     # snapshot times are written in UTC without a zone marker, so compare with UTC now
     if now < pd.Timestamp.now(tz="UTC").tz_localize(None) - timedelta(hours=3):
@@ -146,9 +150,9 @@ def main() -> None:
         f"Kraken prices, fake money, Kraken's fee on every buy and sell.",
         "",
         "## Bots",
-        "| Bot | Since start | Last 24 h | Last 7 days | Max drawdown | In market (7 d) "
+        "| Bot | Value now | Since start | Last 24 h | Last 7 days | Max drawdown | In market (7 d) "
         "| Trades | Backtest, same dates | Gap |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
         *bot_rows(wide, snap, bt),
     ]
     if {"neuroevo", "buyhold"} <= set(wide.columns):
