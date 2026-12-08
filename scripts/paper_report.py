@@ -1,11 +1,16 @@
 """
-paper_report.py - weekly comparison of the paper bots, from the hourly snapshots.
+paper_report.py - comparison of the paper bots, from the hourly snapshots.
 
-Run every Monday 08:00 by the paper-report timer, or any time with
-`scripts/paper.sh report`. Writes user_data/paper/reports/<date>.md and prints it.
+Full report: every Monday 08:00 (Deck's local time) by the paper-report timer, or any
+time with `scripts/paper.sh report`. Writes user_data/paper/reports/<date>.md.
+Short summary (--summary): every morning 05:20 by the paper-summary timer (posted at 05:30), or
+`scripts/paper.sh summary`. One line per bot, no backtests; writes summary-<date>.md.
+If publishing is set up (`scripts/paper.sh publish-setup`), paper.sh also pushes both
+to the repo's paper-reports branch so they can be read away from the Deck.
 
 Columns:
     since start   = equity now / starting money - 1
+    last 24 h     = equity now / equity 24 hours ago - 1
     last 7 days   = equity now / equity 7 days ago - 1
     max drawdown  = worst drop from a previous high, over the whole paper trade
     in market     = average share of the 9 coin slots holding a coin over the last 7 days
@@ -17,9 +22,10 @@ The 50/50 blend is not a bot: it is half the basket's result plus half NeuroEvo'
 computed here from their snapshots (report idea 16: a bot can earn its place as crash
 protection without beating buy & hold).
 
-A few weeks of paper trading is far too short to prove skill: one good or bad week is
+A day of paper trading is pure noise, and a few weeks is far too short to prove skill: one good or bad week is
 mostly luck. Read the table as "is anything broken, and is anything clearly worse".
 """
+import sys
 from datetime import timedelta
 
 import pandas as pd
@@ -56,6 +62,13 @@ def backtests(since: str) -> dict:
     return out
 
 
+def change_since(g: pd.Series, when) -> float:
+    """Growth from the last snapshot at or before `when` until now (from the start if
+    the bot is younger than that)."""
+    past = g[g.index <= when]
+    return g.iloc[-1] / (past.iloc[-1] if len(past) else 1.0) - 1
+
+
 def bot_rows(wide: pd.DataFrame, snap: pd.DataFrame, bt: dict) -> list[str]:
     now = wide.index.max()
     week_ago = now - timedelta(days=7)
@@ -64,8 +77,8 @@ def bot_rows(wide: pd.DataFrame, snap: pd.DataFrame, bt: dict) -> list[str]:
         g = wide[bot].dropna()
         if g.empty:
             continue
-        past = g[g.index <= week_ago]
-        week = g.iloc[-1] / (past.iloc[-1] if len(past) else 1.0) - 1
+        day = change_since(g, now - timedelta(days=1))
+        week = change_since(g, week_ago)
         drawdown = (g / g.cummax() - 1).min()
         mine = snap[(snap["bot"] == bot) & (snap["time_utc"] > week_ago)]
         in_mkt = f"{mine['open_trades'].mean() / SLOTS:.0%}" if len(mine) else "-"
@@ -74,7 +87,8 @@ def bot_rows(wide: pd.DataFrame, snap: pd.DataFrame, bt: dict) -> list[str]:
             gap = f"{bt[bot]:+.2%} | {g.iloc[-1] - 1 - bt[bot]:+.2%}"
         else:
             gap = "- | -"
-        rows.append(f"| {LABELS[bot]} | {g.iloc[-1] - 1:+.2%} | {week:+.2%} | {drawdown:.2%} "
+        rows.append(f"| {LABELS[bot]} | {g.iloc[-1] - 1:+.2%} | {day:+.2%} | {week:+.2%} "
+                    f"| {drawdown:.2%} "
                     f"| {in_mkt} | {trades} | {gap} |")
     return rows
 
@@ -94,20 +108,47 @@ def coin_rows() -> list[str]:
     return rows
 
 
+def summary(wide: pd.DataFrame, snap: pd.DataFrame) -> str:
+    """A few lines for a phone: each bot since start and over the last 24 hours."""
+    now = wide.index.max()
+    lines = [f"Paper trade, {now:%Y-%m-%d} (day {(now - wide.index.min()).days}): "
+             "since start / last 24 h / coins held now"]
+    for bot in [b for b in LABELS if b in wide.columns]:
+        g = wide[bot].dropna()
+        if g.empty:
+            continue
+        mine = snap[snap["bot"] == bot]
+        held = f"{int(mine['open_trades'].iloc[-1])}/{SLOTS}" if len(mine) else "-"
+        lines.append(f"- {LABELS[bot]}: {g.iloc[-1] - 1:+.1%} / "
+                     f"{change_since(g, now - timedelta(days=1)):+.1%} / {held}")
+    # snapshot times are written in UTC without a zone marker, so compare with UTC now
+    if now < pd.Timestamp.now(tz="UTC").tz_localize(None) - timedelta(hours=3):
+        lines.append(f"Warning: newest snapshot is from {now:%Y-%m-%d %H:%M} UTC; "
+                     "the Deck may have been asleep or a bot down.")
+    return "\n".join(lines) + "\n"
+
+
 def main() -> None:
     wide, snap = equity_table()
+    if "--summary" in sys.argv:
+        text = summary(wide, snap)
+        out = PAPER_DIR / "reports" / f"summary-{wide.index.max():%Y-%m-%d}.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text)
+        print(text)
+        return
     start, now = wide.index.min(), wide.index.max()
     bt = backtests(f"{start:%Y%m%d}")
     lines = [
-        f"# Paper trade report, week ending {now:%Y-%m-%d}",
+        f"# Paper trade report, {now:%Y-%m-%d}",
         "",
         f"Running since {start:%Y-%m-%d %H:%M} UTC ({(now - start).days} days), "
-        f"Kraken prices, fake money, 0.8% fee on every buy and sell.",
+        f"Kraken prices, fake money, Kraken's fee on every buy and sell.",
         "",
         "## Bots",
-        "| Bot | Since start | Last 7 days | Max drawdown | In market (7 d) | Trades "
-        "| Backtest, same dates | Gap |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Bot | Since start | Last 24 h | Last 7 days | Max drawdown | In market (7 d) "
+        "| Trades | Backtest, same dates | Gap |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
         *bot_rows(wide, snap, bt),
     ]
     if {"neuroevo", "buyhold"} <= set(wide.columns):
@@ -118,7 +159,7 @@ def main() -> None:
     if coins:
         lines += ["", "## Buy & hold per coin (price change, before fees)",
                   "| Coin | Since start | Last 7 days |", "|---|---:|---:|", *coins]
-    lines += ["", "A few weeks is too short to show skill; look for broken bots and big gaps."]
+    lines += ["", "One day is noise and a few weeks is too short to show skill; look for broken bots and big gaps."]
     text = "\n".join(lines) + "\n"
     out = PAPER_DIR / "reports" / f"{now:%Y-%m-%d}.md"
     out.parent.mkdir(parents=True, exist_ok=True)

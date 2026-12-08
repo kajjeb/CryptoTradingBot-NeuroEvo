@@ -8,7 +8,9 @@
 #   scripts/paper.sh start|stop|restart [bot]   all bots, or one (e.g. neuroevo)
 #   scripts/paper.sh status               is each bot up, and how is it doing
 #   scripts/paper.sh logs <bot>           follow one bot's log (Ctrl+C to leave)
-#   scripts/paper.sh report               write this week's comparison report now
+#   scripts/paper.sh report               write the full comparison report now (runs Mondays 08:00)
+#   scripts/paper.sh summary              write the short daily summary now (runs daily 05:20)
+#   scripts/paper.sh publish-setup        once: push reports and summaries to the paper-reports branch
 #   scripts/paper.sh uninstall            stop everything and remove the services
 #
 # Words used below:
@@ -18,12 +20,15 @@
 #               logs in (the Deck logs in by itself at boot) and restart a bot if it crashes
 #   unit      = one systemd service or timer file
 #   pidfile   = file holding a running bot's process number, so it can be stopped cleanly
+#   worktree  = a second checkout of the same Git repo in another folder; the reports
+#               branch lives in user_data/paper/publish so the main folder stays on main
 set -euo pipefail
 
 BOTS=(neuroevo buyhold trend50 breakout sample neuroevo-slow neuroevo-reentry)
 BOX=dev
 PROJECT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PAPER_DIR="$PROJECT/user_data/paper"
+PUBLISH_DIR="$PAPER_DIR/publish"     # worktree of the paper-reports branch
 UNIT_DIR="$HOME/.config/systemd/user"
 
 in_box() { [ -f /run/.containerenv ] || [ -f /.dockerenv ]; }
@@ -62,7 +67,37 @@ case "${1:-help}" in
     fi
     ;;
   snapshot) in_the_box bash -c "cd '$PROJECT' && .venv/bin/python scripts/paper_snapshot.py" ;;
-  report)   in_the_box bash -c "cd '$PROJECT' && .venv/bin/python scripts/paper_report.py" ;;
+  report|summary)
+    flag=""; [ "$1" = summary ] && flag="--summary"
+    in_the_box bash -c "cd '$PROJECT' && .venv/bin/python scripts/paper_report.py $flag"
+    if [ -d "$PUBLISH_DIR" ]; then "$0" publish "$1"; fi
+    ;;
+  publish)    # copy the newest report (or summary) into the paper-reports branch and push
+    kind="${2:-report}"
+    if [ "$kind" = summary ]; then pattern='summary-*.md'; else pattern='[0-9]*.md'; fi
+    # shellcheck disable=SC2086  # the pattern must expand here
+    newest="$(ls -1 "$PAPER_DIR"/reports/$pattern | sort | tail -n 1)"
+    mkdir -p "$PUBLISH_DIR/reports"
+    cp "$newest" "$PUBLISH_DIR/reports/"
+    cp "$newest" "$PUBLISH_DIR/latest-$kind.md"
+    cd "$PUBLISH_DIR"
+    git add -A
+    git commit -q -m "Paper trade $kind $(basename "$newest" .md)" || true   # nothing new
+    # A failed push (offline) is retried with the next report: commits pile up locally
+    git push -q origin paper-reports || echo "Push failed; will retry with the next report"
+    ;;
+  publish-setup)
+    cd "$PROJECT"
+    if [ ! -d "$PUBLISH_DIR" ]; then
+        if git ls-remote --exit-code --heads origin paper-reports >/dev/null; then
+            git fetch -q origin paper-reports
+            git worktree add "$PUBLISH_DIR" paper-reports
+        else   # first time: a branch with no history, holding only reports
+            git worktree add --orphan -b paper-reports "$PUBLISH_DIR"
+        fi
+    fi
+    echo "Publishing on. Reports go to the paper-reports branch from the next 'report'."
+    ;;
   status)   in_the_box bash -c "cd '$PROJECT' && .venv/bin/python scripts/paper_snapshot.py --print-only" ;;
   logs)     tail -n 50 -F "$PROJECT/user_data/logs/paper-$2.log" ;;
   install)
@@ -90,8 +125,8 @@ JSON
             "$f" > "$UNIT_DIR/$(basename "$f")"
     done
     on_host systemctl --user daemon-reload
-    on_host systemctl --user enable $(units_for all) paper-snapshot.timer paper-report.timer
-    on_host systemctl --user start paper-snapshot.timer paper-report.timer
+    on_host systemctl --user enable $(units_for all) paper-snapshot.timer paper-report.timer paper-summary.timer
+    on_host systemctl --user start paper-snapshot.timer paper-report.timer paper-summary.timer
     echo "Installed. Start the bots with: scripts/paper.sh start"
     ;;
   start|stop|restart)
@@ -99,10 +134,10 @@ JSON
     on_host systemctl --user "$1" $(units_for "${2:-all}")
     ;;
   uninstall)
-    on_host systemctl --user disable --now $(units_for all) paper-snapshot.timer paper-report.timer || true
+    on_host systemctl --user disable --now $(units_for all) paper-snapshot.timer paper-report.timer paper-summary.timer || true
     for f in "$PROJECT"/scripts/systemd/*; do on_host rm -f "$UNIT_DIR/$(basename "$f")"; done
     on_host systemctl --user daemon-reload
     echo "Services removed. Trades, snapshots and reports stay in user_data/paper/."
     ;;
-  *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

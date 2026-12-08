@@ -1,5 +1,5 @@
 [Unit]
-Description=Paper trade: weekly report, Monday morning (Deck's local time)
+Description=Paper trade: full report, Monday morning (Deck's local time)
 
 [Timer]
 OnCalendar=Mon *-*-* 08:00:00

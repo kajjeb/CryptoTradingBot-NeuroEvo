@@ -1,0 +1,11 @@
+[Unit]
+Description=Paper trade: short summary every morning (Deck's local time)
+
+[Timer]
+# 05:20 so the summary is on GitHub by 05:30 Eastern, when Claude posts it to Karl.
+# The Deck's clock is set to Quebec time.
+OnCalendar=*-*-* 05:20:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
