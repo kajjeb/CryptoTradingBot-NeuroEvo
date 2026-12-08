@@ -3,7 +3,7 @@
 Five Freqtrade bots run in **dry-run** on the Steam Deck: live Kraken prices, fake money
 ($10,000 each), no orders sent, no API key. Each bot has its own database, log and
 web port, so their results never mix. An hourly snapshot records what each bot is worth,
-and a full report compares them every Monday at 8:00, with a short summary every morning at 5:30 (Deck's local time).
+and a full report compares them every Monday at 8:00, with a short summary every morning at 5:20, posted at 5:30 (Deck's local time).
 
 ## The bots
 
@@ -55,7 +55,7 @@ scripts/paper.sh start        # start all five bots (they also start at every lo
 scripts/paper.sh status       # one line per bot: value now, change, open and closed trades
 scripts/paper.sh logs neuroevo   # watch one bot's log; Ctrl+C to leave
 scripts/paper.sh report       # write the full comparison report now (also runs Monday 08:00)
-scripts/paper.sh summary      # write the short summary now (also runs every day at 05:30)
+scripts/paper.sh summary      # write the short summary now (also runs every day at 05:20, posted to Karl at 05:30)
 scripts/paper.sh publish-setup   # once: also push reports and summaries to the paper-reports branch
 scripts/paper.sh restart neuroevo   # e.g. after new trader_weights.json
 scripts/paper.sh stop         # stop all bots (they start again at next login)

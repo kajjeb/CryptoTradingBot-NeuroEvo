@@ -9,7 +9,7 @@
 #   scripts/paper.sh status               is each bot up, and how is it doing
 #   scripts/paper.sh logs <bot>           follow one bot's log (Ctrl+C to leave)
 #   scripts/paper.sh report               write the full comparison report now (runs Mondays 08:00)
-#   scripts/paper.sh summary              write the short daily summary now (runs daily 05:30)
+#   scripts/paper.sh summary              write the short daily summary now (runs daily 05:20)
 #   scripts/paper.sh publish-setup        once: push reports and summaries to the paper-reports branch
 #   scripts/paper.sh uninstall            stop everything and remove the services
 #

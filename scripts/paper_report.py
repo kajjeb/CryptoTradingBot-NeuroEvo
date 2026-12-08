@@ -3,7 +3,7 @@ paper_report.py - comparison of the paper bots, from the hourly snapshots.
 
 Full report: every Monday 08:00 (Deck's local time) by the paper-report timer, or any
 time with `scripts/paper.sh report`. Writes user_data/paper/reports/<date>.md.
-Short summary (--summary): every morning 05:30 by the paper-summary timer, or
+Short summary (--summary): every morning 05:20 by the paper-summary timer (posted at 05:30), or
 `scripts/paper.sh summary`. One line per bot, no backtests; writes summary-<date>.md.
 If publishing is set up (`scripts/paper.sh publish-setup`), paper.sh also pushes both
 to the repo's paper-reports branch so they can be read away from the Deck.
