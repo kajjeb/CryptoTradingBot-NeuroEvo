@@ -21,7 +21,7 @@ candles ──► features.py (9 inputs, scaled to -1..1)
 | Path | What it is |
 |---|---|
 | `user_data/strategies/` | Freqtrade strategies: benchmarks (`BuyAndHold`, `TrendFollow50`, `Breakout`) and `NeuroEvoStrategy.py` plus the files it needs at trading time: `features.py` (fast inputs), `features_slow.py` (slow inputs), `neuro_engine.py`, and the evolved `trader_weights.json` / `.h` (`trader_weights_slow.*` = the 15-net slow vote) |
-| `scripts/` | Paper trade: `paper.sh` (install/start/stop/status/report), hourly snapshot, weekly report, `systemd/` service files |
+| `scripts/` | Paper trade: `paper.sh` (install/start/stop/status/report), hourly snapshot, daily report, `systemd/` service files |
 | `neuroevo/` | Offline tools: `evolve.py` (the GA), `fitness.py` (fast backtest and the score), `market_data.py` (loads coins, splits dates), `report.py` (results per coin, basket, crash, rally), `compare_with_freqtrade.py` |
 | `config/` | Freqtrade settings. `config.example.json` is the Kraken dry-run setup for 9 coins in USD; `history-binance.json` switches downloads and backtests to Binance's longer history; the other two are overlays for the comparison run; `paper/` holds the paper-trade settings, one file per bot |
 | `doc/` | Setup guide, glossary, results, and the original hand-down notes |
@@ -69,6 +69,7 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Five dry-run bots on Kraken prices, each with its own database and port: NeuroEvo (current weights), buy & hold (per coin + equal-weight basket), 50-day trend follower, breakout vote, Freqtrade's stock sample strategy (PR #3)
 - [x] Bots restart on their own after a reboot (systemd user services); hourly snapshots (PR #3)
 - [x] Weekly comparison report, with the 50/50 basket + NeuroEvo blend and the backtest-vs-paper gap (PR #3)
+- [x] Report every morning at 08:00 with a last-24-hours column, optionally pushed to the `paper-reports` branch (PR #PRNUM)
 - [x] Tested on the Deck and started: first paper day 2026-12-07 (UTC). Fixes from the test: web ports 8091-8095 (Steam holds 8080/8081), no CoinGecko currency conversion (rate limit hung the bots' API), backtests of the paper configs work again (PR #3)
 - [ ] NeuroEvo protections (stoploss cooldown, daily loss limit): with the step 2 rework, in `NeuroEvoStrategy.py`
 - [ ] Swap in better NeuroEvo weights when step 2 finds them (restart the `neuroevo` bot)

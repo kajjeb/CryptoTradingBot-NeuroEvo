@@ -3,7 +3,7 @@
 Five Freqtrade bots run in **dry-run** on the Steam Deck: live Kraken prices, fake money
 ($10,000 each), no orders sent, no API key. Each bot has its own database, log and
 web port, so their results never mix. An hourly snapshot records what each bot is worth,
-and a weekly report compares them.
+and a report compares them every morning at 8:00 (Deck's local time).
 
 ## The bots
 
@@ -40,7 +40,7 @@ Game Mode: *Settings > Power*: set the "plugged in" sleep timer to *Never*.
 Desktop Mode: *System Settings > Power Management > On AC Power*: untick *Suspend session*.
 Pressing the power button briefly also puts it to sleep, so use the screen-off timer instead.
 
-Hourly snapshots and the Monday report are systemd timers with "catch up" switched on: if
+Hourly snapshots and the daily report are systemd timers with "catch up" switched on: if
 the Deck was asleep at that time, they run as soon as it wakes.
 
 ## Commands
@@ -54,7 +54,8 @@ scripts/paper.sh install      # once: API password, stock strategy, Kraken candl
 scripts/paper.sh start        # start all five bots (they also start at every login from now on)
 scripts/paper.sh status       # one line per bot: value now, change, open and closed trades
 scripts/paper.sh logs neuroevo   # watch one bot's log; Ctrl+C to leave
-scripts/paper.sh report       # write the comparison report now (also runs Monday 08:00)
+scripts/paper.sh report       # write the comparison report now (also runs every day at 08:00)
+scripts/paper.sh publish-setup   # once: also push each report to the repo's paper-reports branch
 scripts/paper.sh restart neuroevo   # e.g. after new trader_weights.json
 scripts/paper.sh stop         # stop all bots (they start again at next login)
 scripts/paper.sh uninstall    # stop for good and remove the services; results stay
@@ -66,20 +67,22 @@ Where things are (all in `user_data/`, not in Git):
 |---|---|
 | `paper/<bot>.sqlite` | Each bot's trades (Freqtrade database). Delete one to restart that bot from $10,000 |
 | `paper/snapshots.csv`, `paper/coins.csv` | Hourly value of every bot and price of every coin; opens in any spreadsheet |
-| `paper/reports/<date>.md` | Weekly reports |
+| `paper/reports/<date>.md` | Daily reports |
+| `paper/publish/` | Checkout of the `paper-reports` branch, if publishing is set up |
 | `paper/api.json` | Random password for the bots' local web API (the report and, later, the Cardputer use it) |
 | `logs/paper-<bot>.log` | Each bot's log |
-| `data/kraken/` | Kraken candles saved every week, for the backtest column |
+| `data/kraken/` | Kraken candles saved with every report, for the backtest column |
 
 The web ports only listen on the Deck itself (127.0.0.1). They start at 8091 because
 Steam already uses 8080 and 8081 on the Deck (8081 is its remote debugger in Developer Mode). Step 4 (Cardputer) will open
 one to the home network.
 
-## Reading the weekly report
+## Reading the daily report
 
 | Column | Meaning |
 |---|---|
 | Since start | Value now / $10,000 - 1, after fees, open trades counted at today's price |
+| Last 24 h | Change since yesterday's report. Mostly noise: crypto moves a few percent a day by itself |
 | Last 7 days | Change over the last week |
 | Max drawdown | Worst drop from a previous high so far |
 | In market (7 d) | Average share of the 9 coin slots holding a coin |
@@ -93,6 +96,14 @@ much better than backtests (see the research report). The buy & hold basket star
 
 A few weeks is far too short to prove skill. One good week is mostly luck. Look for bots that
 are broken (not trading, errors in the log) and for gaps that keep growing.
+
+## Reading it away from the Deck
+
+`scripts/paper.sh publish-setup` (once) makes every report also go to the `paper-reports`
+branch on GitHub: `latest.md` is the newest, `reports/` keeps them all. The branch holds only
+reports, never code, and they contain only fake-money results. The repo is public, so anyone
+could read them. Claude reads `latest.md` each morning and posts a short summary in the project.
+If the Deck is offline, the push waits for the next report.
 
 ## Known limits
 
