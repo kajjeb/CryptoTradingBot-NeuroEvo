@@ -99,7 +99,7 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Sixth bot `neuroevo-slow` added (port 8096, limit orders, 0.40% fee) (PRs #6, #7)
 - [x] Start `neuroevo-slow` on the Deck after merge (started 2026-12-07)
 - [x] Seventh bot `neuroevo-reentry` (port 8097) started 2026-12-07 9:09 AM Eastern (PR #9)
-- [x] README status table and "next steps" list for following the project (this PR)
+- [x] README status table and "next steps" list for following the project (PR #14)
 - [ ] Monthly walk-forward re-evolution (first one around 2027-01-07)
 - [ ] Review the paper trade before any real money (after several weeks)
 
