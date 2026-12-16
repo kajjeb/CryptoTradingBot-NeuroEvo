@@ -1,6 +1,6 @@
 # Step 3: paper trade beside benchmarks
 
-Five Freqtrade bots run in **dry-run** on the Steam Deck: live Kraken prices, fake money
+Seven Freqtrade bots run in **dry-run** on the Steam Deck: live Kraken prices, fake money
 ($10,000 each), no orders sent, no API key. Each bot has its own database, log and
 web port, so their results never mix. An hourly snapshot records what each bot is worth,
 and a full report compares them every Monday at 8:00, with a short summary every morning at 5:20, posted at 5:30 (Deck's local time).
@@ -51,7 +51,7 @@ From a terminal, inside the `dev` box or not (the script finds its way):
 cd ~/dev/"CryptoTradingBot NeuroEvo"
 git pull
 scripts/paper.sh install      # once: API password, stock strategy, Kraken candles, services
-scripts/paper.sh start        # start all five bots (they also start at every login from now on)
+scripts/paper.sh start        # start all seven bots (they also start at every login from now on)
 scripts/paper.sh status       # one line per bot: value now, change, open and closed trades
 scripts/paper.sh logs neuroevo   # watch one bot's log; Ctrl+C to leave
 scripts/paper.sh report       # write the full comparison report now (also runs Monday 08:00)
