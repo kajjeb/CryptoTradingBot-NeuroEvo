@@ -2,6 +2,28 @@
 
 A neuroevolution trading sketch that reuses the 9-6-3 ANN and GA approach from the ESP32 projects.
 
+## Where things stand (updated 2026-12-16)
+
+| Step | Status | Guide |
+|---|---|---|
+| 1. Setup and data | ✅ Done (PR #1) | [doc/steam-deck-setup.md](doc/steam-deck-setup.md), [doc/step1-results.md](doc/step1-results.md) |
+| 2. Make it trade | ✅ Research rounds done (PRs #2, #4, #5, #10, #11; #9 carried the walk-forward work). Best so far: the slow daily vote of 15 nets, with or without the 20-day-high re-entry rule. It beat buy & hold out-of-sample, mostly by staying in cash in falling markets; not yet proven skill | [doc/step2-walk-forward-results.md](doc/step2-walk-forward-results.md), [doc/step2-new-data-results.md](doc/step2-new-data-results.md) |
+| 3. Paper trade | ▶️ Running on the Deck since 2026-12-07: 7 bots, fake money (PRs #3, #6, #7, #9, #12, #13) | [doc/step3-paper-trade.md](doc/step3-paper-trade.md) |
+| 4. ESP32 companion | ⏳ Not started | (this README, step 4 below) |
+
+**What runs by itself** (all times Eastern):
+- 7 dry-run bots on the Deck, ports 8091-8097, $10,000 of fake money each.
+- A short summary every morning: written 5:20 AM, posted to you at 5:30 AM. Also on the `paper-reports` branch (`latest-summary.md`).
+- The full comparison report every Monday at 8:00 AM (`latest-report.md` on the same branch).
+
+**Your next steps, in order:**
+1. Keep the Deck plugged in, awake and online; nothing else to do day to day. If a bot looks stuck, run `scripts/paper.sh status` ([commands](doc/step3-paper-trade.md#commands)).
+2. Read the 5:30 AM summary and the Monday report. Expect the NeuroEvo bots to sit in cash while the market falls; that is the crash filter at work, not a bug.
+3. Around 2027-01-07 (one month in, suggested date): first monthly walk-forward re-evolution of the slow vote, as a PR you review. Then swap the new weights into the `neuroevo-slow` bots.
+4. After several weeks of paper trade: review the results together (step 3's last box). No real money before that review.
+5. Then step 4: the Cardputer status display, alerts and kill switch.
+
+How the pieces fit:
 ```
 candles ──► features.py (9 inputs, scaled to -1..1)
                │
@@ -35,7 +57,7 @@ adds what it learned, so this section always shows where the project stands.
 - [x] ~4 years of 1h candles for 9 coins (Binance history; trading will be on Kraken)
 - [x] Freqtrade's backtest agrees with `fitness.py` ([doc/step1-results.md](doc/step1-results.md))
 
-**Step 2: make it trade** (in progress)
+**Step 2: make it trade** ✅ research rounds done (PRs #2, #4, #5, #9, #10, #11); 54 configurations tried, kept in [doc/trial-log.md](doc/trial-log.md)
 - [x] Explain the old score and why it rewarded sitting in cash
 - [x] New score: timing skill against buy & hold, so "always in cash" and "always holding" both score 0
 - [x] Evolve one net on all 9 coins at once, scored on 90-day pieces of every coin
@@ -65,7 +87,7 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Random timing of the re-entry rule on unseen coins (`neuroevo/random_timing_new_data.py`): beats 53% and 79% of random timings, so the gain is mostly fewer trades, not proven timing
 - [x] Same-exposure check (trial 54): the plain vote at the re-entry rule's time in market has a smaller worst piece on all 5 sets and a higher return on 3, so the rule is mostly a smaller stake
 
-**Step 3: paper trade** (weeks, on the Deck), in progress: see [doc/step3-paper-trade.md](doc/step3-paper-trade.md)
+**Step 3: paper trade** (weeks, on the Deck) ▶️ running since 2026-12-07, 7 bots: see [doc/step3-paper-trade.md](doc/step3-paper-trade.md)
 - [x] Five dry-run bots on Kraken prices, each with its own database and port: NeuroEvo (current weights), buy & hold (per coin + equal-weight basket), 50-day trend follower, breakout vote, Freqtrade's stock sample strategy (PR #3)
 - [x] Bots restart on their own after a reboot (systemd user services); hourly snapshots (PR #3)
 - [x] Weekly comparison report, with the 50/50 basket + NeuroEvo blend and the backtest-vs-paper gap (PR #3)
@@ -74,12 +96,14 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Tested on the Deck and started: first paper day 2026-12-07 (UTC). Fixes from the test: web ports 8091-8095 (Steam holds 8080/8081), no CoinGecko currency conversion (rate limit hung the bots' API), backtests of the paper configs work again (PR #3)
 - [ ] NeuroEvo protections (stoploss cooldown, daily loss limit): with the step 2 rework, in `NeuroEvoStrategy.py`
 - [ ] Swap in better NeuroEvo weights when step 2 finds them (restart the `neuroevo` bot)
-- [x] Sixth bot `neuroevo-slow` added (port 8096, limit orders, 0.40% fee)
+- [x] Sixth bot `neuroevo-slow` added (port 8096, limit orders, 0.40% fee) (PRs #6, #7)
 - [x] Start `neuroevo-slow` on the Deck after merge (started 2026-12-07)
-- [ ] Monthly walk-forward re-evolution
-- [ ] Review the paper trade before any real money
+- [x] Seventh bot `neuroevo-reentry` (port 8097) started 2026-12-07 9:09 AM Eastern (PR #9)
+- [x] README status table and "next steps" list for following the project (this PR)
+- [ ] Monthly walk-forward re-evolution (first one around 2027-01-07)
+- [ ] Review the paper trade before any real money (after several weeks)
 
-**Step 4: ESP32 companion** (Cardputer)
+**Step 4: ESP32 companion** (Cardputer) ⏳ not started; begins after the paper-trade review
 - [ ] Status display from Freqtrade's API
 - [ ] Alerts
 - [ ] Physical kill switch
