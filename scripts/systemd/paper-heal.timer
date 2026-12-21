@@ -1,0 +1,10 @@
+[Unit]
+Description=Paper trade: health check every 10 minutes
+
+[Timer]
+# First check 10 minutes after boot, so the bots have had time to start
+OnBootSec=10min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target

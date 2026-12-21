@@ -123,8 +123,12 @@ def summary(wide: pd.DataFrame, snap: pd.DataFrame) -> str:
             continue
         mine = snap[snap["bot"] == bot]
         held = f"{int(mine['open_trades'].iloc[-1])}/{SLOTS}" if len(mine) else "-"
+        # A bot that stopped answering keeps its last snapshot; say so instead of showing
+        # old numbers as if they were fresh
+        stale = "  (NOT ANSWERING since " + f"{mine['time_utc'].max():%b %d %H:%M} UTC)" \
+            if len(mine) and mine["time_utc"].max() < now - timedelta(hours=3) else ""
         lines.append(f"- {LABELS[bot]}: ${g.iloc[-1] * start_money:,.0f} ({g.iloc[-1] - 1:+.1%}) / "
-                     f"{change_since(g, now - timedelta(days=1)):+.1%} / {held}")
+                     f"{change_since(g, now - timedelta(days=1)):+.1%} / {held}{stale}")
     # snapshot times are written in UTC without a zone marker, so compare with UTC now
     if now < pd.Timestamp.now(tz="UTC").tz_localize(None) - timedelta(hours=3):
         lines.append(f"Warning: newest snapshot is from {now:%Y-%m-%d %H:%M} UTC; "

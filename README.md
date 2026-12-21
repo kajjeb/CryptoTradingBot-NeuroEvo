@@ -100,6 +100,7 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Start `neuroevo-slow` on the Deck after merge (started 2026-12-07)
 - [x] Seventh bot `neuroevo-reentry` (port 8097) started 2026-12-07 9:09 AM Eastern (PR #9)
 - [x] README status table and "next steps" list for following the project (PR #14)
+- [x] Self-healing after sleep/reboot: staggered start, a 10-minute health check that restarts stopped or stuck bots, "NOT ANSWERING" flag in the summary (PR #PRNUM). Prompted by the sample bot sitting stuck 2026-12-19 to 12-21 after the Deck slept
 - [ ] Monthly walk-forward re-evolution (first one around 2027-01-07)
 - [ ] Review the paper trade before any real money (after several weeks)
 

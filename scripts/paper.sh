@@ -11,6 +11,7 @@
 #   scripts/paper.sh report               write the full comparison report now (runs Mondays 08:00)
 #   scripts/paper.sh summary              write the short daily summary now (runs daily 05:20)
 #   scripts/paper.sh publish-setup        once: push reports and summaries to the paper-reports branch
+#   scripts/paper.sh heal                 restart any bot that is stopped or not answering (runs every 10 min)
 #   scripts/paper.sh uninstall            stop everything and remove the services
 #
 # Words used below:
@@ -19,6 +20,8 @@
 #   systemd   = the Linux service manager. "--user" services start when the deck user
 #               logs in (the Deck logs in by itself at boot) and restart a bot if it crashes
 #   unit      = one systemd service or timer file
+#   ping      = Freqtrade's built-in "are you alive" web address, /api/v1/ping, answered
+#               without a password. A bot whose process hangs at boot never answers it
 #   pidfile   = file holding a running bot's process number, so it can be stopped cleanly
 #   worktree  = a second checkout of the same Git repo in another folder; the reports
 #               branch lives in user_data/paper/publish so the main folder stays on main
@@ -46,6 +49,19 @@ units_for() {   # "all" (or nothing) -> every bot's service; else that bot's
 
 venv() { cd "$PROJECT"; source .venv/bin/activate; }
 
+# Seconds a bot waits before it enters the box at boot: 20 s apart, so seven
+# `distrobox enter` commands don't hit the box at the same moment (that jam once left a
+# bot "active" in systemd but never started).
+start_delay() {
+    for i in "${!BOTS[@]}"; do [ "${BOTS[$i]}" = "$1" ] && { echo $(( i * 20 )); return; }; done
+    echo 0
+}
+
+# Web port of a bot, read from its config file (no Python needed on the host)
+bot_port() {
+    grep -o '"listen_port": *[0-9]*' "$PROJECT/config/paper/$1.json" | grep -o '[0-9]*$'
+}
+
 case "${1:-help}" in
   run)        # used by systemd, inside the box: run one bot in the foreground
     bot="$2"; venv; mkdir -p "$PAPER_DIR" user_data/logs
@@ -65,6 +81,33 @@ case "${1:-help}" in
         for _ in $(seq 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
         rm -f "$pidfile"
     fi
+    ;;
+  delay)  start_delay "$2" ;;   # used by systemd (host side) before the bot starts
+  heal)       # run on the host by the paper-heal timer; never enters the box, so it
+              # can't get stuck the way a bot start did
+    for bot in "${BOTS[@]}"; do
+        unit="paper-bot@$bot.service"
+        if ! systemctl --user is-active --quiet "$unit"; then
+            echo "heal: $bot is not running; starting it"
+            systemctl --user start "$unit" || true
+            continue
+        fi
+        port="$(bot_port "$bot")"
+        if curl -fsS --max-time 10 "http://127.0.0.1:$port/api/v1/ping" >/dev/null 2>&1; then
+            continue
+        fi
+        # Not answering. A bot needs a few minutes after (re)start before its API is up
+        # (staggered start + downloading candles), so only act once it has been
+        # "active" for over 10 minutes.
+        since="$(systemctl --user show -p ActiveEnterTimestamp --value "$unit")"
+        age=$(( $(date +%s) - $(date -d "$since" +%s) ))
+        if [ "$age" -gt 600 ]; then
+            echo "heal: $bot has not answered on port $port for $age s since start; restarting it"
+            systemctl --user restart "$unit" || true
+        else
+            echo "heal: $bot not answering yet, only $age s since start; waiting"
+        fi
+    done
     ;;
   snapshot) in_the_box bash -c "cd '$PROJECT' && .venv/bin/python scripts/paper_snapshot.py" ;;
   report|summary)
@@ -126,8 +169,8 @@ JSON
             "$f" > "$UNIT_DIR/$(basename "$f")"
     done
     on_host systemctl --user daemon-reload
-    on_host systemctl --user enable $(units_for all) paper-snapshot.timer paper-report.timer paper-summary.timer
-    on_host systemctl --user start paper-snapshot.timer paper-report.timer paper-summary.timer
+    on_host systemctl --user enable $(units_for all) paper-snapshot.timer paper-report.timer paper-summary.timer paper-heal.timer
+    on_host systemctl --user start paper-snapshot.timer paper-report.timer paper-summary.timer paper-heal.timer
     echo "Installed. Start the bots with: scripts/paper.sh start"
     ;;
   start|stop|restart)
@@ -135,7 +178,7 @@ JSON
     on_host systemctl --user "$1" $(units_for "${2:-all}")
     ;;
   uninstall)
-    on_host systemctl --user disable --now $(units_for all) paper-snapshot.timer paper-report.timer paper-summary.timer || true
+    on_host systemctl --user disable --now $(units_for all) paper-snapshot.timer paper-report.timer paper-summary.timer paper-heal.timer || true
     for f in "$PROJECT"/scripts/systemd/*; do on_host rm -f "$UNIT_DIR/$(basename "$f")"; done
     on_host systemctl --user daemon-reload
     echo "Services removed. Trades, snapshots and reports stay in user_data/paper/."

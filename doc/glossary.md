@@ -43,6 +43,7 @@ Each code file also explains its own abbreviations at the top.
 | **gap (backtest vs paper)** | Paper-trade result minus a backtest over the same dates. Shows how much the backtest misses. |
 | **genome** | The flat list of all 81 weights and biases of one network. Same layout as the ESP32 C++ library. |
 | **HBAR** | The coin of the Hedera network. |
+| **health check / watchdog** | A small job that runs on a timer and checks that something still works, and fixes it if not. Here: `paper.sh heal`, every 10 minutes. |
 | **informative pair** | Freqtrade's way to let a strategy read another coin's candles, e.g. BTC's trend while trading SOL. |
 | **informative timeframe** | A second candle size a Freqtrade strategy also reads (here 1-day candles beside the 1h ones). |
 | **IStrategy** | Freqtrade's base class for strategies ("I" = interface). |
@@ -57,6 +58,7 @@ Each code file also explains its own abbreviations at the top.
 | **pair** | What is traded against what, e.g. `BTC/USDT` = Bitcoin priced in USDT. |
 | **paper trade** | Trading with fake money on live prices, to see how a strategy behaves for real without risk. Freqtrade calls it dry-run. |
 | **piece** | The score cuts every coin's history into 90-day pieces and wants the net to do well in all of them, not just on average. |
+| **ping (web address)** | Freqtrade's built-in "are you alive" address, `/api/v1/ping`, answered without a password. The health check uses it to tell a working bot from a stuck one. |
 | **pip** | Python's package installer. |
 | **port** | Number that tells apart several web services on one computer. Each paper bot has its own (8091 to 8095; 8080 and 8081 are taken by Steam on the Deck). |
 | **ROI** | Return On Investment. Freqtrade's `minimal_roi` is a take-profit table; ours is switched off. |
