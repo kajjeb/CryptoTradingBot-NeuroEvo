@@ -43,6 +43,20 @@ Pressing the power button briefly also puts it to sleep, so use the screen-off t
 Hourly snapshots, the daily summary and the Monday report are systemd timers with "catch up" switched on: if
 the Deck was asleep at that time, they run as soon as it wakes.
 
+**Self-healing:** on 2026-12-19 the Deck slept for about 22 hours. After it woke, systemd showed
+every bot as "active", but one bot (the sample strategy) had jammed while entering the box
+(seven bots entered it at the same instant) and never started. Nothing noticed for two days.
+Two guards now exist:
+- each bot waits 20 seconds per place in the list before entering the box, so they enter one at a time;
+- a health check (`paper-heal.timer`, every 10 minutes, first one 10 minutes after boot) pings
+  every bot's web port. A bot that is stopped is started; a bot that has been "active" for over
+  10 minutes without answering is restarted. It runs on SteamOS itself and never enters the box,
+  so it can't jam the same way. Its decisions go to the journal:
+  `journalctl --user -u paper-heal.service -n 30`.
+
+The summary also marks a bot "NOT ANSWERING since ..." if its last snapshot is over 3 hours old,
+so a stuck bot can't hide behind old numbers.
+
 ## Commands
 
 From a terminal, inside the `dev` box or not (the script finds its way):
@@ -58,6 +72,7 @@ scripts/paper.sh report       # write the full comparison report now (also runs 
 scripts/paper.sh summary      # write the short summary now (also runs every day at 05:20, posted to Karl at 05:30)
 scripts/paper.sh publish-setup   # once: also push reports and summaries to the paper-reports branch
 scripts/paper.sh restart neuroevo   # e.g. after new trader_weights.json
+scripts/paper.sh heal         # check every bot now and restart any that is stopped or stuck (also runs every 10 minutes)
 scripts/paper.sh stop         # stop all bots (they start again at next login)
 scripts/paper.sh uninstall    # stop for good and remove the services; results stay
 ```

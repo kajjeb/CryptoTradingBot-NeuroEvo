@@ -4,8 +4,11 @@
 Description=Freqtrade paper-trading bot %i
 
 [Service]
+# Wait before entering the box (20 s per bot index) so the bots don't all enter at once
+ExecStartPre=/bin/sh -c 'sleep "$$("@PROJECT@/scripts/paper.sh" delay %i)"'
 ExecStart="@DISTROBOX@" enter -T @BOX@ -- "@PROJECT@/scripts/paper.sh" run %i
 ExecStop="@DISTROBOX@" enter -T @BOX@ -- "@PROJECT@/scripts/paper.sh" kill %i
+TimeoutStopSec=60
 Restart=on-failure
 RestartSec=120
 

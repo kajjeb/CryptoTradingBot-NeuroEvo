@@ -1,0 +1,8 @@
+# Restart any paper bot that is stopped or hangs without answering (scripts/paper.sh heal).
+# Runs on the host and never enters the box.
+[Unit]
+Description=Paper trade: restart bots that are stopped or not answering
+
+[Service]
+Type=oneshot
+ExecStart="@PROJECT@/scripts/paper.sh" heal
