@@ -4,7 +4,10 @@
 Description=Freqtrade paper-trading bot %i
 
 [Service]
-# Wait before entering the box (20 s per bot index) so the bots don't all enter at once
+# Wait before entering the box (20 s per bot index) so the bots don't all enter at once.
+# That wait counts toward systemd's start timeout (90 s by default), and the last two bots
+# wait 100 s and 120 s, so the timeout must be longer than the longest wait.
+TimeoutStartSec=300
 ExecStartPre=/bin/sh -c 'sleep "$$("@PROJECT@/scripts/paper.sh" delay %i)"'
 ExecStart="@DISTROBOX@" enter -T @BOX@ -- "@PROJECT@/scripts/paper.sh" run %i
 ExecStop="@DISTROBOX@" enter -T @BOX@ -- "@PROJECT@/scripts/paper.sh" kill %i

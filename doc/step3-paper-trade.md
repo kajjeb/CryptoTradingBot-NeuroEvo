@@ -47,7 +47,9 @@ the Deck was asleep at that time, they run as soon as it wakes.
 every bot as "active", but one bot (the sample strategy) had jammed while entering the box
 (seven bots entered it at the same instant) and never started. Nothing noticed for two days.
 Two guards now exist:
-- each bot waits 20 seconds per place in the list before entering the box, so they enter one at a time;
+- each bot waits 20 seconds per place in the list before entering the box, so they enter one at a time
+  (the service allows 300 seconds to start: with systemd's default of 90, the bots that wait 100 and
+  120 seconds were stopped before they could start);
 - a health check (`paper-heal.timer`, every 10 minutes, first one 10 minutes after boot) pings
   every bot's web port. A bot that is stopped is started; a bot that has been "active" for over
   10 minutes without answering is restarted. It runs on SteamOS itself and never enters the box,
