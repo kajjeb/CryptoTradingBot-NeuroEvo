@@ -4,6 +4,10 @@ Everything runs inside the Ubuntu 24.04 Distrobox box called `dev`, so SteamOS
 itself stays untouched (SteamOS updates wipe changes to the system, but your
 home folder and the box survive).
 
+**Paper bots:** since 2026-12-22 the seven dry-run bots run on a home Linux PC, not on the Deck.
+Don't run `scripts/paper.sh install` on the Deck while the PC is running them, or two copies will
+publish to the same branch. The steps below are still how the Deck itself was set up.
+
 Project folder used below: `~/dev/CryptoTradingBot NeuroEvo`
 (the space in the name means the path must be in quotes).
 
