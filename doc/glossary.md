@@ -89,3 +89,7 @@ Each code file also explains its own abbreviations at the top.
 | **weight perturbation** | Add small random noise to every weight and re-test. If the result collapses, the net was balanced on a knife edge (overfit). |
 | **worktree (Git)** | A second checkout of the same repository in another folder, on another branch. The paper reports branch lives in `user_data/paper/publish` this way, so the main folder stays on `main`. |
 | **z-score** | How many standard deviations a value is away from its recent average. |
+| **block bootstrap** | Re-drawing a list of daily results many times in blocks of neighbouring days, to see how often a difference holds up. Used by `neuroevo/champion_gate.py`. |
+| **champion / candidate** | Champion: the weights the bots trade now. Candidate: newly evolved weights that must beat the champion on unseen days before they replace it. |
+| **lookahead (leakage)** | A calculation that uses a price from the future, which makes backtests look better than real trading. Tested by `neuroevo/lookahead_check.py`. |
+| **PBO** | Probability of Backtest Overfitting: how often the best of many candidates on one set of days is below average on another. Needs every candidate's daily results (`results/daily/`); not calculated yet. |
