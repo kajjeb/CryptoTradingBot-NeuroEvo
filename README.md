@@ -44,7 +44,7 @@ candles ──► features.py (9 inputs, scaled to -1..1)
 |---|---|
 | `user_data/strategies/` | Freqtrade strategies: benchmarks (`BuyAndHold`, `TrendFollow50`, `Breakout`) and `NeuroEvoStrategy.py` plus the files it needs at trading time: `features.py` (fast inputs), `features_slow.py` (slow inputs), `neuro_engine.py`, and the evolved `trader_weights.json` / `.h` (`trader_weights_slow.*` = the 15-net slow vote) |
 | `scripts/` | Paper trade: `paper.sh` (install/start/stop/status/report), hourly snapshot, daily summary, Monday report, `systemd/` service files |
-| `neuroevo/` | Offline tools: `evolve.py` (the GA), `fitness.py` (fast backtest and the score), `market_data.py` (loads coins, splits dates), `report.py` (results per coin, basket, crash, rally), `compare_with_freqtrade.py` |
+| `neuroevo/` | Offline tools: `evolve.py` (the GA), `fitness.py` (fast backtest and the score), `market_data.py` (loads coins, splits dates), `report.py` (results per coin, basket, crash, rally), `compare_with_freqtrade.py`; monthly checks: `lookahead_check.py`, `champion_gate.py`, `daily_series.py` |
 | `config/` | Freqtrade settings. `config.example.json` is the Kraken dry-run setup for 9 coins in USD; `history-binance.json` switches downloads and backtests to Binance's longer history; the other two are overlays for the comparison run; `paper/` holds the paper-trade settings, one file per bot |
 | `doc/` | Setup guide, glossary, results, and the original hand-down notes |
 
@@ -102,6 +102,7 @@ adds what it learned, so this section always shows where the project stands.
 - [x] README status table and "next steps" list for following the project (PR #14)
 - [x] Self-healing after sleep/reboot: staggered start, a 10-minute health check that restarts stopped or stuck bots, "NOT ANSWERING" flag in the summary (PR #15). Prompted by the sample bot sitting stuck 2026-12-19 to 12-21 after the Deck slept
 - [x] Moved the seven bots from the Deck to a home Linux PC, with their trade history (2026-12-22)
+- [x] Checks for the monthly re-evolution: future-peeking test, keep-or-replace comparison on unseen days, daily results saved for every candidate ([doc/step3-paper-trade.md](doc/step3-paper-trade.md#monthly-re-evolution)) (PR #18)
 - [ ] Monthly walk-forward re-evolution (first one around 2027-01-07)
 - [ ] Review the paper trade before any real money (after several weeks)
 

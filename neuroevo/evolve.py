@@ -6,6 +6,10 @@ Usage (run from the repository root):
     python neuroevo/evolve.py user_data/data/binance/BTC_USDT-1h.feather user_data/data/binance/ETH_USDT-1h.feather
     python neuroevo/evolve.py --synthetic                             # smoke test on random data
     python neuroevo/evolve.py user_data/data/binance --candle-hours 4 --seeds 5 --cooldown-hours 24
+    python neuroevo/evolve.py user_data/data/binance --end 2026-12-07      # ignore later candles
+
+Every run also saves each candidate's result for every day in results/daily/ (--daily ""
+turns that off). Those files are needed later to measure how much of a good result was luck.
 
 Get the data with Freqtrade (see doc/steam-deck-setup.md):
     freqtrade download-data -c config/config.example.json -c config/history-binance.json -t 1h --timerange 20221201-
@@ -25,11 +29,15 @@ Abbreviations used below:
 """
 import argparse
 import time
+from datetime import datetime
+from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 from fitness import KRAKEN_MAKER_FEE, KRAKEN_TAKER_FEE, STOPLOSS, backtest, score
-from market_data import STRATEGY_DIR, load_coins, split_dates, synthetic_coins
+from market_data import REPO_ROOT, STRATEGY_DIR, load_coins, split_dates, synthetic_coins
+from daily_series import daily_table
 from features import FEATURE_NAMES
 from features_slow import SLOW_FEATURE_NAMES
 from neuro_engine import GAConfig, Net, evolve, export_c_header, save_weights, vote
@@ -64,6 +72,24 @@ def evolve_champion(net, train, validate, fee, stoploss, cooldown_hours, piece_d
     return best
 
 
+def save_daily(folder, candidates, coins, splits, fee, stoploss, cooldown_hours, label):
+    """One compressed table: the daily return and alpha of every candidate, on the whole
+    history, marked with the split each day belongs to. "candidates" = {name: act function}."""
+    parts = []
+    for name, act in candidates.items():
+        t = daily_table(act, coins, fee, stoploss, cooldown_hours).reset_index()
+        t.insert(1, "candidate", name)
+        parts.append(t)
+    table = pd.concat(parts, ignore_index=True)
+    table["split"] = "train"
+    for split in ("validate", "test"):
+        table.loc[table["date"] >= splits[split][0].floor("D"), "split"] = split
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{datetime.now():%Y%m%d-%H%M%S}-{label}-fee{fee * 1000:g}permille.csv.gz"
+    table.to_csv(path, index=False, float_format="%.6g")
+    return path
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("data", nargs="*", help="folder(s) of *-1h.feather files, or single files")
@@ -85,6 +111,10 @@ def main():
     ap.add_argument("--stoploss", type=float, default=STOPLOSS, help="0 = off")
     ap.add_argument("--cooldown-hours", type=float, default=0.0,
                     help="no new buy for this long after a stoploss exit")
+    ap.add_argument("--end", help="YYYY-MM-DD: evolve as if the data stopped there, so later "
+                    "days stay unseen (needed by champion_gate.py)")
+    ap.add_argument("--daily", default=str(REPO_ROOT / "results" / "daily"),
+                    help='folder for every candidate\'s daily results ("" = do not save)')
     # Default output goes straight into the strategy folder, where Freqtrade reads it.
     ap.add_argument("--out", default=str(STRATEGY_DIR / "trader_weights.json"))
     args = ap.parse_args()
@@ -92,6 +122,10 @@ def main():
         ap.error("give a data folder / files, or --synthetic")
 
     coins = synthetic_coins() if args.synthetic else load_coins(args.data, args.candle_hours, args.inputs)
+    if args.end:
+        end = pd.Timestamp(args.end, tz="UTC")
+        coins = [c.window(c.date.iloc[0], end) for c in coins]
+    data_end = max(c.date.iloc[-1] for c in coins) + pd.Timedelta(hours=args.candle_hours)
     splits = split_dates(coins)
     print(f"{len(coins)} coins: {', '.join(c.name for c in coins)}")
     for name, (a, b) in splits.items():
@@ -140,7 +174,7 @@ def main():
     meta = {"features": SLOW_FEATURE_NAMES if args.inputs == "slow" else FEATURE_NAMES, "fee": args.fee, "stoploss": args.stoploss,
             "cooldown_hours": args.cooldown_hours, "candle_hours": args.candle_hours,
             "coins": [c.name for c in coins], "picked_generation": best["gen"],
-            "validation_score": best["val"]}
+            "validation_score": best["val"], "data_end": f"{data_end:%Y-%m-%dT%H:%M}"}
     if len(runs) > 1:
         # "genome" stays a single net (the best on validation) so older readers still work;
         # report.py and a voting strategy use all of them.
@@ -148,6 +182,17 @@ def main():
     save_weights(args.out, net, best["g"], meta)
     export_c_header(args.out.replace(".json", ".h"), net, best["g"])
     print(f"\nsaved {args.out} and {args.out.replace('.json', '.h')}")
+
+    if args.daily and not args.synthetic:
+        candidates = {f"seed{args.seed + k}": (lambda X, g=g: net.act(g, X))
+                      for k, g in enumerate(champions)}
+        if len(champions) > 1:
+            candidates["vote"] = act
+        # Charged at the fee the bots would really pay, whatever fee was used to evolve.
+        daily_fee = KRAKEN_MAKER_FEE if args.inputs == "slow" else KRAKEN_TAKER_FEE
+        path = save_daily(Path(args.daily), candidates, coins, splits, daily_fee, args.stoploss,
+                          args.cooldown_hours, f"{args.inputs}-end{data_end:%Y%m%d}")
+        print(f"saved daily results of {len(candidates)} candidates to {path}")
 
 
 if __name__ == "__main__":

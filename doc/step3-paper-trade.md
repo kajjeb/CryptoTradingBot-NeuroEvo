@@ -143,4 +143,25 @@ If the PC is offline, the push waits for the next report.
   itself holds all 9. If the report's backtest column for buy & hold looks off, this is why.
 - Five bots ask Kraken for prices; if the logs show "rate limit" warnings, Freqtrade retries
   by itself. Tell Claude if they keep appearing.
-- Monthly walk-forward re-evolution is not set up yet (the step 2 rework comes first).
+- Monthly re-evolution is run by hand; see "Monthly re-evolution" below.
+
+## Monthly re-evolution
+
+Run this in a separate copy of the repository (a Git worktree), never in the folder the bots run
+from, and check free memory first. It needs candle data that reaches today.
+
+1. **Check for peeking at the future.** Scrambles later prices and confirms that earlier inputs,
+   signals and trades don't move.
+   `python neuroevo/lookahead_check.py user_data/data/binance`
+2. **Evolve a candidate on data that stops at least 30 days ago** (for 2027-01-07: stop at
+   2026-12-07). Each candidate's daily results are saved in `results/daily/`: commit that file.
+   `python neuroevo/evolve.py user_data/data/binance --inputs slow --candle-hours 24 --cooldown-hours 24 --fee 0 --seeds 15 --end 2026-12-07 --out user_data/candidate_slow.json`
+3. **Compare it with the weights the bots use, on the days after both were frozen.**
+   `python neuroevo/champion_gate.py user_data/data/binance --candidate user_data/candidate_slow.json --champion-frozen 2026-12-07`
+   It says SWAP only if the candidate earned more and its timing was better in at least 80% of
+   re-drawn histories. Each look is logged in `doc/holdout-looks.md`: commit that too.
+4. **If it says SWAP**, copy the candidate over `user_data/strategies/trader_weights_slow.json`
+   in a pull request. After that, the new `data_end` in the file replaces `--champion-frozen`.
+
+30 days is a short test. A KEEP is the likely answer, above all while the market falls and both
+sets sit in cash.
