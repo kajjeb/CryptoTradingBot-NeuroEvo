@@ -1,9 +1,9 @@
 # Step 3: paper trade beside benchmarks
 
-Seven Freqtrade bots run in **dry-run** on the Steam Deck: live Kraken prices, fake money
+Seven Freqtrade bots run in **dry-run** on a home Linux PC (on the Steam Deck until 2026-12-22): live Kraken prices, fake money
 ($10,000 each), no orders sent, no API key. Each bot has its own database, log and
 web port, so their results never mix. An hourly snapshot records what each bot is worth,
-and a full report compares them every Monday at 8:00, with a short summary every morning at 5:20, posted at 5:30 (Deck's local time).
+and a full report compares them every Monday at 8:00, with a short summary every morning at 5:20, posted at 5:30 (the PC's local time).
 
 ## The bots
 
@@ -27,21 +27,22 @@ Freqtrade's sample strategy is GPL-3 licensed; this repo is MIT. So the file is 
 
 ## What must stay on
 
-The bots run **inside the `dev` box, on the Deck**. They need:
-- the Deck **switched on and awake** (not in sleep), and online;
-- the deck user logged in. The Deck logs in by itself at boot, in Game Mode or Desktop Mode,
-  so after a reboot the bots start again on their own within a minute or two;
-- nothing else: you can close the Claude app, VS Code and the terminal.
+The bots run **inside the `dev` box, on the home PC**. They need:
+- the PC **switched on** (not suspended) and online;
+- lingering switched on for your user (`loginctl enable-linger $USER`, once), so the services
+  start at boot without anyone logging in;
+- nothing else: the PC needs no screen or keyboard, and you can close the SSH session.
 
-**Sleep:** a sleeping Deck freezes the bots. When it wakes, they carry on from the newest
-candle; the hours in between are simply missed (in a real account, nothing would have been
-bought or sold either). To avoid it, keep the Deck plugged in and stop it sleeping:
-Game Mode: *Settings > Power*: set the "plugged in" sleep timer to *Never*.
-Desktop Mode: *System Settings > Power Management > On AC Power*: untick *Suspend session*.
-Pressing the power button briefly also puts it to sleep, so use the screen-off timer instead.
+**Sleep:** a sleeping or powered-off computer freezes the bots. When it is back, they carry on
+from the newest candle; the hours in between are simply missed (in a real account, nothing would
+have been bought or sold either).
+
+**Setting it up on a new computer:** `scripts/paper.sh install` can stop if Kraken takes too long
+to answer; run it again until it finishes, then `scripts/paper.sh start`. Run the bots on one
+computer only, or two copies will publish to the same branch.
 
 Hourly snapshots, the daily summary and the Monday report are systemd timers with "catch up" switched on: if
-the Deck was asleep at that time, they run as soon as it wakes.
+the PC was off or asleep at that time, they run as soon as it is back.
 
 **Self-healing:** on 2026-12-19 the Deck slept for about 22 hours. After it woke, systemd showed
 every bot as "active", but one bot (the sample strategy) had jammed while entering the box
@@ -52,7 +53,7 @@ Two guards now exist:
   120 seconds were stopped before they could start);
 - a health check (`paper-heal.timer`, every 10 minutes, first one 10 minutes after boot) pings
   every bot's web port. A bot that is stopped is started; a bot that has been "active" for over
-  10 minutes without answering is restarted. It runs on SteamOS itself and never enters the box,
+  10 minutes without answering is restarted. It runs on the computer itself and never enters the box,
   so it can't jam the same way. Its decisions go to the journal:
   `journalctl --user -u paper-heal.service -n 30`.
 
@@ -91,8 +92,8 @@ Where things are (all in `user_data/`, not in Git):
 | `logs/paper-<bot>.log` | Each bot's log |
 | `data/kraken/` | Kraken candles saved with every report, for the backtest column |
 
-The web ports only listen on the Deck itself (127.0.0.1). They start at 8091 because
-Steam already uses 8080 and 8081 on the Deck (8081 is its remote debugger in Developer Mode). Step 4 (Cardputer) will open
+The web ports only listen on the computer the bots run on (127.0.0.1). They start at 8091 because
+Steam already uses 8080 and 8081 on the Deck, where the bots first ran (8081 is its remote debugger in Developer Mode). Step 4 (Cardputer) will open
 one to the home network.
 
 ## Reading the Monday report
@@ -120,16 +121,16 @@ are broken (not trading, errors in the log) and for gaps that keep growing.
 
 One line per bot: what its $10,000 is worth now (and the change since the start), change over the last 24 hours, and how many of the
 9 coins it holds now. No backtests, so it runs in seconds. If the newest snapshot is more than
-3 hours old it says so: the Deck was probably asleep or a bot is down.
+3 hours old it says so: the computer was probably off or asleep, or a bot is down.
 
-## Reading it away from the Deck
+## Reading it away from home
 
 `scripts/paper.sh publish-setup` (once) makes every report and summary also go to the
 `paper-reports` branch on GitHub: `latest-summary.md` and `latest-report.md` are the newest,
 `reports/` keeps them all. The branch holds only
 reports, never code, and they contain only fake-money results. The repo is public, so anyone
 could read them. Claude reads `latest-summary.md` each morning and posts it in the project.
-If the Deck is offline, the push waits for the next report.
+If the PC is offline, the push waits for the next report.
 
 ## Known limits
 

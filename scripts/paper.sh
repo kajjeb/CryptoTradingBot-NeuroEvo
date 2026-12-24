@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # paper.sh - one command to run the paper trade (Freqtrade dry-run bots + benchmarks).
 #
-# Works from the Deck's own terminal (Konsole, "host") or from inside the `dev` box:
+# Works from the computer's own terminal ("host") or from inside the `dev` box:
 # it forwards each job to the side that can do it. See doc/step3-paper-trade.md.
 #
 #   scripts/paper.sh install              once: secrets, stock strategy, start-on-login services
@@ -15,10 +15,10 @@
 #   scripts/paper.sh uninstall            stop everything and remove the services
 #
 # Words used below:
-#   host      = SteamOS itself, outside the box
+#   host      = the computer's own system (SteamOS on the Deck), outside the box
 #   box       = the Ubuntu `dev` Distrobox, where Python and Freqtrade live
 #   systemd   = the Linux service manager. "--user" services start when the deck user
-#               logs in (the Deck logs in by itself at boot) and restart a bot if it crashes
+#               logs in (or at boot with lingering on) and restart a bot if it crashes
 #   unit      = one systemd service or timer file
 #   ping      = Freqtrade's built-in "are you alive" web address, /api/v1/ping, answered
 #               without a password. A bot whose process hangs at boot never answers it
@@ -148,7 +148,7 @@ case "${1:-help}" in
     mkdir -p "$PAPER_DIR/reports"
     if [ ! -f "$PAPER_DIR/api.json" ]; then
         # Password for the bots' local web API (used by the report and later the
-        # Cardputer). Random, kept only on the Deck, never in Git.
+        # Cardputer). Random, kept only on this computer, never in Git.
         rnd() { head -c 24 /dev/urandom | base64 | tr -d '/+='; }
         cat > "$PAPER_DIR/api.json" <<JSON
 {"api_server": {"username": "paper", "password": "$(rnd)",

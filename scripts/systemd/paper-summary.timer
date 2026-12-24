@@ -1,9 +1,9 @@
 [Unit]
-Description=Paper trade: short summary every morning (Deck's local time)
+Description=Paper trade: short summary every morning (local time)
 
 [Timer]
 # 05:20 so the summary is on GitHub by 05:30 Eastern, when Claude posts it to Karl.
-# The Deck's clock is set to Quebec time.
+# The computer's clock must be set to Quebec time.
 OnCalendar=*-*-* 05:20:00
 Persistent=true
 
