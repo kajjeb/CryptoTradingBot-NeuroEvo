@@ -14,7 +14,7 @@ There is no test suite, linter or CI. Check a change with:
 
 ```bash
 # Smoke test, no market data needed (needs numpy, pandas, pyarrow; numba makes it much faster)
-python neuroevo/evolve.py --synthetic --generations 3 --out /tmp/smoke_weights.json
+python neuroevo/evolve.py --synthetic --generations 3
 python -m compileall -q neuroevo scripts user_data/strategies
 bash -n scripts/paper.sh
 ```
@@ -32,8 +32,8 @@ owner's own machine. Say which checks you could not run.
 
 ## Traps
 
-- **`evolve.py` overwrites the live weights by default**, even with `--synthetic`: it writes
-  `user_data/strategies/trader_weights.json` and `.h`. Pass `--out` unless replacing them is the goal.
+- **The weights in `user_data/strategies/` are the ones the paper bots trade with.** `evolve.py` saves
+  to `user_data/candidate.json`; replace the live ones only in a pull request for that purpose.
 - **The paper bots run from a checkout of this repo** on a home Linux PC. Do experiments in a separate
   Git worktree, and run the bots on that one computer only.
 - Kraken's API returns only the last 720 candles. Long history comes from Binance, through the

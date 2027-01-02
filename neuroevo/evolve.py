@@ -8,6 +8,9 @@ Usage (run from the repository root):
     python neuroevo/evolve.py user_data/data/binance --candle-hours 4 --seeds 5 --cooldown-hours 24
     python neuroevo/evolve.py user_data/data/binance --end 2026-12-07      # ignore later candles
 
+The result is saved as a candidate (user_data/candidate.json and .h). The weights the paper bots
+trade with, in user_data/strategies/, only change if --out names them.
+
 Every run also saves each candidate's result for every day in results/daily/ (--daily ""
 turns that off). Those files are needed later to measure how much of a good result was luck.
 
@@ -115,11 +118,18 @@ def main():
                     "days stay unseen (needed by champion_gate.py)")
     ap.add_argument("--daily", default=str(REPO_ROOT / "results" / "daily"),
                     help='folder for every candidate\'s daily results ("" = do not save)')
-    # Default output goes straight into the strategy folder, where Freqtrade reads it.
-    ap.add_argument("--out", default=str(STRATEGY_DIR / "trader_weights.json"))
+    # Not the strategy folder by default: the paper bots load their weights from there, so a
+    # trial run would change what they trade at their next restart.
+    ap.add_argument("--out", help="default: user_data/candidate.json "
+                    "(candidate_synthetic.json with --synthetic)")
     args = ap.parse_args()
     if not args.data and not args.synthetic:
         ap.error("give a data folder / files, or --synthetic")
+    if args.out is None:
+        name = "candidate_synthetic.json" if args.synthetic else "candidate.json"
+        args.out = str(REPO_ROOT / "user_data" / name)
+    elif args.synthetic and Path(args.out).resolve().is_relative_to(STRATEGY_DIR.resolve()):
+        ap.error("--synthetic evolves on random data: its weights can't go where the bots read theirs")
 
     coins = synthetic_coins() if args.synthetic else load_coins(args.data, args.candle_hours, args.inputs)
     if args.end:

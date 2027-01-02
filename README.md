@@ -35,8 +35,8 @@ candles ──► features.py (9 inputs, scaled to -1..1)
                │
      evolve.py  GA on TRAIN (all coins) · keeps the champion that scores best on VALIDATE · reports on TEST
                │
-               ├─► trader_weights.json ──► NeuroEvoStrategy.py (Freqtrade backtest / dry-run)
-               └─► trader_weights.h    ──► ESP32 shared library (optional, e.g. a Cardputer display)
+               ├─► candidate.json ─(checked, then copied)─► trader_weights.json ──► NeuroEvoStrategy.py (Freqtrade backtest / dry-run)
+               └─► candidate.h    ─(checked, then copied)─► trader_weights.h    ──► ESP32 shared library (optional, e.g. a Cardputer display)
 ```
 
 ## Folder layout
@@ -57,6 +57,7 @@ adds what it learned, so this section always shows where the project stands.
 - [x] ~4 years of 1h candles for 9 coins (Binance history; trading will be on Kraken)
 - [x] Freqtrade's backtest agrees with `fitness.py` ([doc/step1-results.md](doc/step1-results.md))
 - [x] [CLAUDE.md](CLAUDE.md): commands, traps and standing rules that Claude Code reads at the start of every session (PR #19)
+- [x] `evolve.py` no longer overwrites the bots' weights by default, and refuses to put random-data weights there (PR #20)
 
 **Step 2: make it trade** ✅ research rounds done (PRs #2, #4, #5, #9, #10, #11); 54 configurations tried, kept in [doc/trial-log.md](doc/trial-log.md)
 - [x] Explain the old score and why it rewarded sitting in cash
@@ -116,7 +117,7 @@ adds what it learned, so this section always shows where the project stands.
 Full instructions for the Steam Deck are in [doc/steam-deck-setup.md](doc/steam-deck-setup.md). In short:
 1. `pip install freqtrade` in a venv (optional, for a faster evolution: `pip install numba`)
 2. `freqtrade download-data -c config/config.example.json -c config/history-binance.json -t 1h --timerange 20221201-`
-3. `python neuroevo/evolve.py user_data/data/binance` evolves one net on all coins and prints the report (best so far: `--inputs slow --candle-hours 24 --cooldown-hours 24 --fee 0 --seeds 15`)
+3. `python neuroevo/evolve.py user_data/data/binance` evolves one net on all coins, prints the report and saves it to `user_data/candidate.json`, not to the weights the bots use (best so far: `--inputs slow --candle-hours 24 --cooldown-hours 24 --fee 0 --seeds 15`)
 4. `python neuroevo/report.py user_data/data/binance` re-prints the report for the saved weights
 5. `freqtrade backtesting -c config/config.example.json -c config/history-binance.json -s NeuroEvoStrategy --fee 0.008 --timerange <test dates>`
 6. `scripts/paper.sh install` then `scripts/paper.sh start`: paper-trade all bots for weeks before using real money ([doc/step3-paper-trade.md](doc/step3-paper-trade.md))

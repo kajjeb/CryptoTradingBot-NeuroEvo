@@ -116,7 +116,8 @@ cash 71 to 95% of the time, not skill: the alpha column in the tables above show
 ## Weights
 
 `user_data/strategies/trader_weights.json` / `.h` are still the step 1 BTC weights: no step 2 net
-is worth paper trading, so they weren't replaced. Running `evolve.py` overwrites them locally.
+is worth paper trading, so they weren't replaced. (Running `evolve.py` used to overwrite them locally; since PR #20 it
+saves to `user_data/candidate.json` instead.)
 
 ## Reproduce
 
