@@ -56,6 +56,7 @@ adds what it learned, so this section always shows where the project stands.
 - [x] Code in the repo, Freqtrade installed on the Steam Deck (`dev` box), see [doc/steam-deck-setup.md](doc/steam-deck-setup.md)
 - [x] ~4 years of 1h candles for 9 coins (Binance history; trading will be on Kraken)
 - [x] Freqtrade's backtest agrees with `fitness.py` ([doc/step1-results.md](doc/step1-results.md))
+- [x] [CLAUDE.md](CLAUDE.md): commands, traps and standing rules that Claude Code reads at the start of every session (PR #19)
 
 **Step 2: make it trade** ✅ research rounds done (PRs #2, #4, #5, #9, #10, #11); 54 configurations tried, kept in [doc/trial-log.md](doc/trial-log.md)
 - [x] Explain the old score and why it rewarded sitting in cash
