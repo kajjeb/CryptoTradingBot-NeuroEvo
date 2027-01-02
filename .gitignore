@@ -17,6 +17,10 @@ user_data/notebooks/
 *.sqlite-shm
 *.sqlite-wal
 
+# Weights from evolve.py that are not in use (yet). The ones in use are in user_data/strategies/
+user_data/candidate*.json
+user_data/candidate*.h
+
 # Your personal Freqtrade config. It may hold exchange API keys: never commit it.
 config/config.json
 config/*.private.json

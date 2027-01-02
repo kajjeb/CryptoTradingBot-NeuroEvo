@@ -80,9 +80,20 @@ python neuroevo/evolve.py user_data/data/binance
 
 It evolves one network on all coins in the folder, prints the dates of the train / validate /
 test splits and a report (each coin, the basket, a crash and a rally), and writes
-`user_data/strategies/trader_weights.json` (for Freqtrade) and `trader_weights.h` (for the ESP32).
+`user_data/candidate.json` (for Freqtrade) and `candidate.h` (for the ESP32).
+
+The weights in use, `user_data/strategies/trader_weights.json`, stay as they are. To print a
+candidate's report again, add `--weights user_data/candidate.json` to `neuroevo/report.py`.
 
 ## 6. Check the result with Freqtrade's own backtester
+
+Freqtrade's strategy reads `user_data/strategies/trader_weights.json`. To check a new candidate,
+copy it there first, in a separate copy of the repository (a Git worktree), never in the folder
+the paper bots run from:
+
+```bash
+cp user_data/candidate.json user_data/strategies/trader_weights.json
+```
 
 Normal run (all 9 coins, 8% stoploss active):
 
